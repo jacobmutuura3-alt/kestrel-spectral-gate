@@ -137,17 +137,26 @@ def discover_models():
     counts = config.get("openrouter_model_counts", PROVIDER_COUNTS)
     selected = select_openrouter_models(openrouter_models, counts)
 
-    freemodel_models = model_data(request_json(FREEMODEL_BASE + "/models", freemodel_key))
-    available_fm = {str(item["id"]) for item in freemodel_models}
     fm_config = config.get("freemodel", {})
     free_ids = fm_config.get("model_ids", DEFAULT_FREEMODEL_FREE_MODELS)
-    fm_by_id = {str(item["id"]): item for item in freemodel_models}
-    # The authenticated /models catalogue is authoritative. Prefer configured
-    # IDs that are currently available, then append any newly available IDs.
-    # This avoids aborting all tests because a stale configured ID disappeared.
-    ordered_fm_ids = [model_id for model_id in free_ids if model_id in available_fm]
+    try:
+        freemodel_models = model_data(request_json(
+            FREEMODEL_BASE + "/models", freemodel_key, timeout=20, retries=2
+        ))
+        available_fm = {str(item["id"]) for item in freemodel_models}
+        fm_by_id = {str(item["id"]): item for item in freemodel_models}
+        ordered_fm_ids = [model_id for model_id in free_ids if model_id in available_fm]
+        catalogue_status = "live"
+    except Exception as exc:
+        # A catalogue outage must not block previously smoke-tested routes.
+        # Each configured route is still called and independently validated.
+        freemodel_models = []
+        fm_by_id = {}
+        available_fm = set()
+        ordered_fm_ids = list(free_ids)
+        catalogue_status = "fallback_after_catalogue_error: " + str(exc)[:240]
     for model_id in ordered_fm_ids:
-        item = fm_by_id[model_id]
+        item = fm_by_id.get(model_id, {"id": model_id})
         pricing = item.get("pricing") or {}
         selected.append({
             "provider": "freemodel",
@@ -171,6 +180,7 @@ def discover_models():
     return unique, {
         "openrouter_catalogue_count": len(openrouter_models),
         "freemodel_catalogue_count": len(freemodel_models),
+        "freemodel_catalogue_status": catalogue_status,
         "selected_count": len(unique),
         "openrouter_provider_counts": counts,
         "freemodel_configured_model_ids": list(free_ids),
