@@ -141,15 +141,13 @@ def discover_models():
     available_fm = {str(item["id"]) for item in freemodel_models}
     fm_config = config.get("freemodel", {})
     free_ids = fm_config.get("model_ids", DEFAULT_FREEMODEL_FREE_MODELS)
-    missing = [model_id for model_id in free_ids if model_id not in available_fm]
-    if missing:
-        raise RuntimeError(
-            "These configured FreeModel model IDs were not returned by your key: "
-            + ", ".join(missing)
-            + ". Check the FreeModel plan, key scopes and current model catalogue."
-        )
     fm_by_id = {str(item["id"]): item for item in freemodel_models}
-    for model_id in free_ids:
+    # The authenticated /models catalogue is authoritative. Prefer configured
+    # IDs that are currently available, then append any newly available IDs.
+    # This avoids aborting all tests because a stale configured ID disappeared.
+    ordered_fm_ids = [model_id for model_id in free_ids if model_id in available_fm]
+    ordered_fm_ids.extend(model_id for model_id in fm_by_id if model_id not in ordered_fm_ids)
+    for model_id in ordered_fm_ids:
         item = fm_by_id[model_id]
         pricing = item.get("pricing") or {}
         selected.append({
@@ -176,7 +174,9 @@ def discover_models():
         "freemodel_catalogue_count": len(freemodel_models),
         "selected_count": len(unique),
         "openrouter_provider_counts": counts,
-        "freemodel_model_ids": list(free_ids),
+        "freemodel_configured_model_ids": list(free_ids),
+        "freemodel_available_model_ids": list(fm_by_id),
+        "freemodel_unavailable_configured_ids": [model_id for model_id in free_ids if model_id not in available_fm],
     }
 
 
