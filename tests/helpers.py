@@ -1,7 +1,27 @@
 """Shared Kestrel verifier helpers for spectral-fingerprint-reconcile."""
 from __future__ import annotations
 import json
+import re
 from pathlib import Path
+
+def _has_any(text, phrases):
+    return any(re.search(pattern, text) for pattern in phrases)
+
+def evidence_is_sufficient(value):
+    text = re.sub(r"[^a-z0-9]+", " ", str(value).casefold()).strip()
+    # Require evidence of both independent corrections: batch-blank handling
+    # and removal/modeling of the polynomial baseline/drift artifact.
+    blank_handling = _has_any(text, [
+        r"blank.{0,35}(subtract|correct|remove|compensat|account|adjust)",
+        r"(subtract|correct|remove|compensat|account|adjust).{0,35}blank",
+        r"background correction", r"blank corrected",
+    ])
+    baseline_handling = (
+        _has_any(text, [r"polynomial", r"quadratic", r"cubic"])
+        and _has_any(text, [r"baseline", r"drift", r"artifact", r"background"])
+        and _has_any(text, [r"(fit|fitted|model|modeled|modelled|remove|removed|correct|corrected|subtract|subtracted|compensat|account)"])
+    )
+    return blank_handling and baseline_handling
 
 def score_result(result_path="result.json", truth_path="data/.truth.json", reward_path="logs/verifier/reward.txt"):
     result=json.loads(Path(result_path).read_text(encoding="utf-8"))
@@ -10,8 +30,7 @@ def score_result(result_path="result.json", truth_path="data/.truth.json", rewar
     scored=[]
     for candidate in candidates:
         species_ok=str(candidate.get("species","")).strip()==truth["species"]
-        evidence=str(candidate.get("evidence","")).casefold()
-        evidence_ok="drift correction" in evidence and "polynomial" in evidence
+        evidence_ok=evidence_is_sufficient(candidate.get("evidence",""))
         score=1.0 if (species_ok and evidence_ok) else 0.0
         scored.append({"model":candidate.get("model","unknown"),"score":round(score,4),
                        "species_ok":species_ok,"evidence_ok":evidence_ok})
