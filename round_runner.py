@@ -128,14 +128,14 @@ def main():
         "UNSOLVABLE" if average == 0.0 else "TOO EASY"
     )
     openrouter_count = sum(model.startswith("openrouter:") for model in (model_pool or []))
-    freemodel_count = sum(model.startswith("freemodel:") for model in (model_pool or []))
+    freemodel_count = sum(model.startswith("bansos:") for model in (model_pool or []))
     model_count = len(model_pool or [])
     lines = [
         "# Project Kestrel — Two-Provider Difficulty Gate",
         "",
         "- Task: spectral-fingerprint-reconcile",
         f"- Rounds: {rounds}",
-        f"- Model pool: {openrouter_count} OpenRouter routes + {freemodel_count} FreeModel routes ({model_count} total)",
+        f"- Model pool: {openrouter_count} OpenRouter routes + {freemodel_count} BG Bot routes ({model_count} total)",
         f"- Total independent evaluations expected: {rounds * model_count}",
         f"- Target: 0.0 < average score <= {target:.2f}",
         f"- Noise level: {args.noise_level}",
