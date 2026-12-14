@@ -3,6 +3,7 @@
 from __future__ import annotations
 import argparse, json, os, subprocess, sys
 from pathlib import Path
+from data_generator import DEFAULT_NOISE_LEVEL, DEFAULT_DRIFT_FACTOR
 try:
     import tomllib
 except ModuleNotFoundError:
@@ -15,8 +16,8 @@ def main():
     config = tomllib.loads(Path("config.toml").read_text(encoding="utf-8"))
     rounds = int(config.get("num_rounds",5))
     target = float(config.get("target_max_score",0.6))
-    noise = float(os.getenv("NOISE_LEVEL",config.get("noise_level",0.19)))
-    drift = float(os.getenv("DRIFT_FACTOR",config.get("drift_factor",0.72)))
+    noise = float(os.getenv("NOISE_LEVEL",config.get("noise_level",DEFAULT_NOISE_LEVEL)))
+    drift = float(os.getenv("DRIFT_FACTOR",config.get("drift_factor",DEFAULT_DRIFT_FACTOR)))
     parser = argparse.ArgumentParser()
     parser.add_argument("--noise-level",type=float,default=noise)
     parser.add_argument("--drift-factor",type=float,default=drift)
