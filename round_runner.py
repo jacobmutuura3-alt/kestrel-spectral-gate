@@ -155,8 +155,7 @@ def main():
         for candidate in entry["candidate_scores"]:
             lines.append(
                 f"- {candidate['model']}: {candidate['score']:.4f} "
-                f"(species={candidate['species_ok']}, ratio={candidate['ratio_ok']}, "
-                f"evidence={candidate['evidence_ok']})"
+                f"(species={candidate['species_ok']}, evidence={candidate['evidence_ok']})"
             )
         lines.append("")
     lines += [
