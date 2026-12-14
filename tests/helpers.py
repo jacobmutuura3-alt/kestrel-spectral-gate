@@ -12,7 +12,7 @@ def score_result(result_path="result.json", truth_path="data/.truth.json", rewar
         species_ok=str(candidate.get("species","")).strip()==truth["species"]
         evidence=str(candidate.get("evidence","")).casefold()
         evidence_ok="drift correction" in evidence and "polynomial" in evidence
-        score=(0.70 if species_ok else 0.0)+(0.30 if evidence_ok else 0.0)
+        score=0.60 if (species_ok and evidence_ok) else 0.0
         scored.append({"model":candidate.get("model","unknown"),"score":round(score,4),
                        "species_ok":species_ok,"evidence_ok":evidence_ok})
     average=sum(x["score"] for x in scored)/len(scored) if scored else 0.0
