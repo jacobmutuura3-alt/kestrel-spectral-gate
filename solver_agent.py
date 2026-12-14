@@ -39,7 +39,7 @@ def load_config():
     return tomllib.loads(Path("config.toml").read_text(encoding="utf-8"))
 
 
-def request_json(url, key, method="GET", body=None, timeout=90):
+def request_json(url, key, method="GET", body=None, timeout=90, retries=4):
     headers = {"Authorization": "Bearer " + key, "Accept": "application/json"}
     data = None
     if body is not None:
@@ -47,7 +47,7 @@ def request_json(url, key, method="GET", body=None, timeout=90):
         headers["Content-Type"] = "application/json"
     request = urllib.request.Request(url, data=data, headers=headers, method=method)
     last_error = None
-    for attempt in range(4):
+    for attempt in range(max(1, int(retries))):
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 return json.loads(response.read().decode("utf-8"))
@@ -60,13 +60,13 @@ def request_json(url, key, method="GET", body=None, timeout=90):
                     delay = min(30, max(2, int(wait))) if wait else 2 ** attempt
                 except ValueError:
                     delay = 2 ** attempt
-                if attempt < 3:
+                if attempt < max(1, int(retries)) - 1:
                     time.sleep(delay)
                     continue
             raise last_error from exc
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
             last_error = RuntimeError(f"Request failed for {url}: {exc}")
-            if attempt < 3:
+            if attempt < max(1, int(retries)) - 1:
                 time.sleep(2 ** attempt)
                 continue
     raise last_error or RuntimeError(f"Request failed for {url}")
@@ -146,7 +146,6 @@ def discover_models():
     # IDs that are currently available, then append any newly available IDs.
     # This avoids aborting all tests because a stale configured ID disappeared.
     ordered_fm_ids = [model_id for model_id in free_ids if model_id in available_fm]
-    ordered_fm_ids.extend(model_id for model_id in fm_by_id if model_id not in ordered_fm_ids)
     for model_id in ordered_fm_ids:
         item = fm_by_id[model_id]
         pricing = item.get("pricing") or {}
@@ -177,6 +176,7 @@ def discover_models():
         "freemodel_configured_model_ids": list(free_ids),
         "freemodel_available_model_ids": list(fm_by_id),
         "freemodel_unavailable_configured_ids": [model_id for model_id in free_ids if model_id not in available_fm],
+        "selection_policy": "configured_allowlist_only; unconfigured catalogue models are not queried",
     }
 
 
