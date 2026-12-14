@@ -57,7 +57,7 @@ def write_failure_report(round_number, rounds, error_code):
         "The evaluation was not scored because the complete configured model pool did not return valid answers.",
         "A partial model pool is never averaged, preventing missing models from biasing the difficulty score.",
     ]
-    Path("results_log.md").write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+    Path("results_log.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def main():
@@ -149,8 +149,8 @@ def main():
         "- UNSOLVABLE: reduce noise_level and/or drift_factor, or inspect provider errors and task ambiguity.",
         "- INCOMPLETE: at least one configured model failed; no partial-pool score is accepted.",
     ]
-    Path("results_log.md").write_text("\\n".join(lines) + "\\n", encoding="utf-8")
-    print(f"\\n{status}: average score {average:.4f} across {rounds} rounds.")
+    Path("results_log.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"\n{status}: average score {average:.4f} across {rounds} rounds.")
     if status != "PASS":
         sys.exit(1)
 
