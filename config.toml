@@ -1,13 +1,13 @@
 target_max_score = 0.6
 num_rounds = 5
-max_output_tokens_per_model = 1000
+max_output_tokens_per_model = 350
 
 # Select the newest text-output chat models returned by OpenRouter for each family.
 [openrouter_model_counts]
-"anthropic/" = 4
-"openai/" = 5
-"google/" = 3
-"x-ai/" = 3
+"anthropic/" = 0
+"openai/" = 0
+"google/" = 0
+"x-ai/" = 0
 
 # FreeModel models with free-plan token coverage. Change this list only after
 # checking the current catalogue and your plan's pricing.
@@ -15,8 +15,5 @@ max_output_tokens_per_model = 1000
 model_ids = [
   "gpt-6.2-astra",
   "gpt-6-luna",
-  "grok-4.7",
   "claude-haiku-5.5",
-  "glm-5.3-flash",
-  "deepseek-v4.1-flash-1017",
 ]
