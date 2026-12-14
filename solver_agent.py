@@ -135,15 +135,18 @@ def discover_models():
     counts = config.get("openrouter_model_counts", PROVIDER_COUNTS)
     selected = select_openrouter_models(openrouter_models, counts)
 
-    fm_config = config.get("bansos", {})
-    free_ids = fm_config.get("model_ids", DEFAULT_BANSOS_MODELS)
+    bansos_config = config.get("bansos", {})
+    configured_ids = fm_config.get("model_ids", DEFAULT_BANSOS_MODELS)
     try:
         bansos_models = model_data(request_json(
             BANSOS_BASE + "/models", bansos_key, timeout=20, retries=2
         ))
-        available_fm = {str(item["id"]) for item in bansos_models}
-        fm_by_id = {str(item["id"]): item for item in bansos_models}
-        ordered_fm_ids = [model_id for model_id in free_ids if model_id in available_fm]
+        available_bansos = {str(item["id"]) for item in bansos_models}
+        bansos_by_id = {str(item["id"]): item for item in bansos_models}
+        ordered_bansos_ids = [model_id for model_id in free_ids if model_id in available_fm]
+        missing_ids = [model_id for model_id in free_ids if model_id not in available_fm]
+        if missing_ids:
+            raise RuntimeError("BG Bot /v1/models did not advertise configured model IDs: " + ", ".join(missing_ids))
         catalogue_status = "live"
     except Exception as exc:
         # A catalogue outage must not block previously smoke-tested routes.
