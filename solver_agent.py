@@ -156,10 +156,10 @@ def discover_models():
             "provider": "freemodel",
             "model": model_id,
             "display_name": str(item.get("name") or model_id),
-            "context_length": item.get("context_length"),
+            "context_length": item.get("context_window"),
             "pricing": {
-                "prompt_per_token": pricing.get("prompt"),
-                "completion_per_token": pricing.get("completion"),
+                "input_per_1k_usd": pricing.get("input_per_1k"),
+                "output_per_1k_usd": pricing.get("output_per_1k"),
             },
         })
 
