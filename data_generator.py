@@ -6,6 +6,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+DEFAULT_NOISE_LEVEL = 0.19  # Increase this value to make the synthetic measurements noisier.
+DEFAULT_DRIFT_FACTOR = 0.72  # Increase this value to make baseline correction harder.
 WAVELENGTHS = np.arange(400.0, 701.0, 5.0)
 SPECIES = ["Arabidopsis thaliana", "Brassica rapa", "Solanum lycopersicum", "Oryza sativa"]
 
@@ -23,8 +25,8 @@ def fingerprints():
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--noise-level", type=float, default=0.19, help="Additive measurement noise; increase to make the task harder.")
-    p.add_argument("--drift-factor", type=float, default=0.72, help="Baseline drift magnitude; increase to make correction harder.")
+    p.add_argument("--noise-level", type=float, default=DEFAULT_NOISE_LEVEL, help="Additive measurement noise; increase to make the task harder.")
+    p.add_argument("--drift-factor", type=float, default=DEFAULT_DRIFT_FACTOR, help="Baseline drift magnitude; increase to make correction harder.")
     p.add_argument("--seed", type=int, default=None)
     a = p.parse_args()
     if a.noise_level < 0 or a.drift_factor < 0:
