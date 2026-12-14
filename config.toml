@@ -1,6 +1,6 @@
 target_max_score = 0.6
 num_rounds = 5
-max_output_tokens_per_model = 350
+max_output_tokens_per_model = 1200
 
 # Select the newest text-output chat models returned by OpenRouter for each family.
 [openrouter_model_counts]
