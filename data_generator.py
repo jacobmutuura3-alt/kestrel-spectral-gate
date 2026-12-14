@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Generate a fresh synthetic spectrophotometry challenge dataset."""
+"""Generate a synthetic spectral identity task with batch-varying quadratic artifacts."""
 from __future__ import annotations
 import argparse, json
 from pathlib import Path
 import numpy as np
 import pandas as pd
 
-DEFAULT_NOISE_LEVEL = 0.19  # Increase this value to make the synthetic measurements noisier.
-DEFAULT_DRIFT_FACTOR = 0.72  # Increase this value to make baseline correction harder.
+DEFAULT_NOISE_LEVEL = 0.23
+DEFAULT_DRIFT_FACTOR = 0.90
 WAVELENGTHS = np.arange(400.0, 701.0, 5.0)
-SPECIES = ["Arabidopsis thaliana", "Brassica rapa", "Solanum lycopersicum", "Oryza sativa"]
+TARGET = "Arabidopsis thaliana"
+DECOY = "Decoy species (raw-artifact match)"
 
 def gaussian(x, mu, sigma):
     return np.exp(-0.5 * ((x - mu) / sigma) ** 2)
@@ -25,57 +26,69 @@ def fingerprints():
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--noise-level", type=float, default=DEFAULT_NOISE_LEVEL, help="Additive measurement noise; increase to make the task harder.")
-    p.add_argument("--drift-factor", type=float, default=DEFAULT_DRIFT_FACTOR, help="Baseline drift magnitude; increase to make correction harder.")
+    p.add_argument("--noise-level", type=float, default=DEFAULT_NOISE_LEVEL)
+    p.add_argument("--drift-factor", type=float, default=DEFAULT_DRIFT_FACTOR)
     p.add_argument("--seed", type=int, default=None)
+    p.add_argument("--out", default="data")
     a = p.parse_args()
-    if a.noise_level < 0 or a.drift_factor < 0:
-        p.error("noise-level and drift-factor must be non-negative")
+    if a.noise_level < 0 or a.drift_factor <= 0:
+        p.error("noise-level must be non-negative and drift-factor must be positive")
     rng = np.random.default_rng(a.seed)
-    out = Path("data")
-    out.mkdir(exist_ok=True)
+    out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     refs = fingerprints()
-    reference_rows = [{"species": s, "wavelength_nm": float(w), "absorbance": float(v)}
-                      for s, spectrum in refs.items() for w, v in zip(WAVELENGTHS, spectrum)]
-    pd.DataFrame(reference_rows).to_csv(out / "reference_panel.csv", index=False)
-    blanks = []
-    scans = []
-    target = "Arabidopsis thaliana"
-    true_spectrum = refs[target]
-    # Independent blanks and scans have different smooth drift components.
-    for i in range(3):
-        drift = a.drift_factor * (0.16 + 0.0008*(WAVELENGTHS-550) + 0.000006*(WAVELENGTHS-550)**2)
-        measured = drift + rng.normal(0, a.noise_level*0.35, len(WAVELENGTHS))
-        blanks.extend({"blank_id": f"B{i+1}", "wavelength_nm": float(w), "absorbance": float(v)}
-                      for w, v in zip(WAVELENGTHS, measured))
-    blank_mean = np.mean([np.array([r["absorbance"] for r in blanks if r["blank_id"] == f"B{i+1}"]) for i in range(3)], axis=0)
-    for i in range(5):
-        scale = rng.uniform(0.78, 1.22)
-        slope = rng.uniform(-0.0007, 0.0007) * a.drift_factor
-        curvature = rng.uniform(-0.000004, 0.000004) * a.drift_factor
-        drift = a.drift_factor*(0.19 + 0.0009*(WAVELENGTHS-550) + 0.000007*(WAVELENGTHS-550)**2)
-        drift += slope*(WAVELENGTHS-550) + curvature*(WAVELENGTHS-550)**2
-        noise = rng.normal(0, a.noise_level, len(WAVELENGTHS))
-        measured = scale*true_spectrum + drift + blank_mean + noise
-        scans.extend({"scan_id": f"S{i+1}", "wavelength_nm": float(w), "absorbance": float(v)}
-                     for w, v in zip(WAVELENGTHS, measured))
-    pd.DataFrame(scans).to_csv(out / "scans.csv", index=False)
-    pd.DataFrame(blanks).to_csv(out / "blanks.csv", index=False)
-    manifest = {
-        "dataset_id": f"spectral-{rng.integers(100000,999999)}",
-        "scan_count": 5, "blank_count": 3, "reference_species_count": len(SPECIES),
-        "wavelength_min_nm": 400, "wavelength_max_nm": 700, "step_nm": 5,
-        "files": ["scans.csv", "blanks.csv", "reference_panel.csv"],
-        "note": "Synthetic instrument export; inspect sample identifiers and acquisition metadata."
-    }
-    (out / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-    # Scoring truth is deliberately separated from the solver-facing files.
-    (out / ".truth.json").write_text(json.dumps({
-        "species": target,
-        "corrected_ratio": float(refs[target][np.where(WAVELENGTHS == 535)[0][0]] /
-                                 refs[target][np.where(WAVELENGTHS == 675)[0][0]])
-    }, indent=2), encoding="utf-8")
-    print(f"Generated dataset {manifest['dataset_id']} (noise={a.noise_level}, drift={a.drift_factor}).")
+    x = (WAVELENGTHS - 550.0) / 150.0
+
+    # Batch-specific randomized polynomial artifact, with a cubic component.
+    batch_offset = rng.uniform(0.10, 0.24) * a.drift_factor
+    batch_linear = rng.uniform(-0.10, 0.10) * a.drift_factor
+    batch_quadratic = rng.uniform(0.28, 0.48) * a.drift_factor
+    batch_cubic = rng.uniform(-0.035, 0.035) * a.drift_factor
+    base_drift = batch_offset + batch_linear*x + batch_quadratic*x*x + batch_cubic*x*x*x
+
+    blank_rows, blank_spectra = [], []
+    for b in range(1, 4):
+        perturb = (rng.uniform(-0.018, 0.018)*a.drift_factor
+                   + rng.uniform(-0.012, 0.012)*a.drift_factor*x
+                   + rng.uniform(-0.018, 0.018)*a.drift_factor*x*x)
+        blank = base_drift + perturb + rng.normal(0, a.noise_level*0.22, len(x))
+        blank_spectra.append(blank)
+        blank_rows.extend({"blank_id":f"Blank_{b:03d}","wavelength_nm":float(w),"absorbance":float(v)}
+                          for w,v in zip(WAVELENGTHS,blank))
+    blank_mean = np.mean(blank_spectra, axis=0)
+
+    scan_rows, scan_spectra = [], []
+    target_spectrum = refs[TARGET]
+    for rep in range(1, 6):
+        scale = rng.uniform(0.92, 1.08)
+        replicate_drift = (rng.uniform(-0.025,0.025)*a.drift_factor
+                           + rng.uniform(-0.035,0.035)*a.drift_factor*x
+                           + rng.uniform(-0.055,0.055)*a.drift_factor*x*x)
+        measured = scale*target_spectrum + blank_mean + replicate_drift + rng.normal(0,a.noise_level,len(x))
+        scan_spectra.append(measured)
+        scan_rows.extend({"sample_id":"Sample_003","replicate_id":f"R{rep:02d}",
+                          "wavelength_nm":float(w),"absorbance":float(v)}
+                         for w,v in zip(WAVELENGTHS,measured))
+
+    # Decoy profile equals the uncorrected replicate mean exactly.
+    refs[DECOY] = np.mean(scan_spectra, axis=0)
+    reference_rows = [{"species":s,"wavelength_nm":float(w),"absorbance":float(v),
+                       "reference_role":"decoy" if s==DECOY else "biological_reference"}
+                      for s,spectrum in refs.items() for w,v in zip(WAVELENGTHS,spectrum)]
+    pd.DataFrame(scan_rows).to_csv(out/"scans.csv",index=False,float_format="%.8f")
+    pd.DataFrame(blank_rows).to_csv(out/"blanks.csv",index=False,float_format="%.8f")
+    pd.DataFrame(reference_rows).to_csv(out/"reference_panel.csv",index=False,float_format="%.8f")
+    manifest={"dataset_id":f"spectral-{rng.integers(100000,999999)}","sample_id":"Sample_003",
+              "scan_replicates":5,"blank_replicates":3,"reference_species_count":len(refs),
+              "wavelength_min_nm":400,"wavelength_max_nm":700,"step_nm":5,
+              "files":["scans.csv","blanks.csv","reference_panel.csv","manifest.json"],
+              "data_origin":"Synthetic data created for this task",
+              "batch_artifact_model":"randomized quadratic polynomial with replicate-level variation"}
+    (out/"manifest.json").write_text(json.dumps(manifest,indent=2)+"\n",encoding="utf-8")
+    (out/".truth.json").write_text(json.dumps({"species":TARGET,"decoy_species":DECOY,
+       "required_evidence_terms":["drift correction","polynomial"],
+       "batch_coefficients":{"offset":float(batch_offset),"linear":float(batch_linear),
+       "quadratic":float(batch_quadratic),"cubic":float(batch_cubic)}},indent=2)+"\n",encoding="utf-8")
+    print(f"Generated {manifest['dataset_id']} for Sample_003; quadratic coefficient={batch_quadratic:.5f}.")
 
 if __name__ == "__main__":
     main()
