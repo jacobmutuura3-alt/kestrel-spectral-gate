@@ -1,0 +1,4 @@
+target_max_score = 0.6
+num_rounds = 5
+noise_level = 0.19
+drift_factor = 0.72
