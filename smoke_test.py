@@ -6,7 +6,7 @@ from pathlib import Path
 from solver_agent import discover_models, OPENROUTER_BASE, FREEMODEL_BASE
 
 PROMPT = "Reply with exactly this text and nothing else: KESTREL_ROUTE_OK"
-MAX_TOKENS = 48
+MAX_TOKENS = 96
 TIMEOUT_SECONDS = 75
 
 def safe_error(value):
