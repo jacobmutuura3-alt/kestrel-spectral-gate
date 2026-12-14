@@ -11,9 +11,9 @@ max_output_tokens_per_model = 1200
 
 # FreeModel models with free-plan token coverage. Change this list only after
 # checking the current catalogue and your plan's pricing.
-[freemodel]
+[bansos]
 model_ids = [
   "gpt-6.2-astra",
-  "gpt-6-luna",
-  "claude-haiku-5.5",
+  "deepseek-v4.1-flash-1017",
+  "qwen4-max",
 ]
