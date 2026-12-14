@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independently query configured models through OpenRouter and FreeModel.in."""
+"""Independently query configured models through OpenRouter and BG Bot (Bansos Gratis)."""
 from __future__ import annotations
 
 import argparse
@@ -18,14 +18,12 @@ except ModuleNotFoundError:
     import tomli as tomllib
 
 OPENROUTER_BASE = "https://openrouter.ai/api/v1"
-FREEMODEL_BASE = "https://freemodel.in/v1"
-DEFAULT_FREEMODEL_FREE_MODELS = [
+BANSOS_BASE = "https://bansos.gratis/v1"
+DEFAULT_BANSOS_MODELS = [
     "gpt-6.2-astra",
-    "gpt-6-luna",
-    "grok-4.7",
-    "claude-haiku-5.5",
-    "glm-5.3-flash",
+    "gpt-6.2-sol",
     "deepseek-v4.1-flash-1017",
+    "qwen4-max",
 ]
 PROVIDER_COUNTS = {
     "anthropic/": 4,
@@ -129,28 +127,28 @@ def select_openrouter_models(models, counts):
 def discover_models():
     config = load_config()
     openrouter_key = os.getenv("OPENROUTER_API_KEY")
-    freemodel_key = os.getenv("FREEMODEL_API_KEY")
-    if not openrouter_key or not freemodel_key:
-        raise RuntimeError("Both OPENROUTER_API_KEY and FREEMODEL_API_KEY must be configured.")
+    bansos_key = os.getenv("BANSOS_API_KEY")
+    if not openrouter_key or not bansos_key:
+        raise RuntimeError("Both OPENROUTER_API_KEY and BANSOS_API_KEY must be configured.")
 
     openrouter_models = model_data(request_json(OPENROUTER_BASE + "/models", openrouter_key))
     counts = config.get("openrouter_model_counts", PROVIDER_COUNTS)
     selected = select_openrouter_models(openrouter_models, counts)
 
-    fm_config = config.get("freemodel", {})
-    free_ids = fm_config.get("model_ids", DEFAULT_FREEMODEL_FREE_MODELS)
+    fm_config = config.get("bansos", {})
+    free_ids = fm_config.get("model_ids", DEFAULT_BANSOS_MODELS)
     try:
-        freemodel_models = model_data(request_json(
-            FREEMODEL_BASE + "/models", freemodel_key, timeout=20, retries=2
+        bansos_models = model_data(request_json(
+            BANSOS_BASE + "/models", bansos_key, timeout=20, retries=2
         ))
-        available_fm = {str(item["id"]) for item in freemodel_models}
-        fm_by_id = {str(item["id"]): item for item in freemodel_models}
+        available_fm = {str(item["id"]) for item in bansos_models}
+        fm_by_id = {str(item["id"]): item for item in bansos_models}
         ordered_fm_ids = [model_id for model_id in free_ids if model_id in available_fm]
         catalogue_status = "live"
     except Exception as exc:
         # A catalogue outage must not block previously smoke-tested routes.
         # Each configured route is still called and independently validated.
-        freemodel_models = []
+        bansos_models = []
         fm_by_id = {}
         available_fm = set()
         ordered_fm_ids = list(free_ids)
@@ -159,7 +157,7 @@ def discover_models():
         item = fm_by_id.get(model_id, {"id": model_id})
         pricing = item.get("pricing") or {}
         selected.append({
-            "provider": "freemodel",
+            "provider": "bansos",
             "model": model_id,
             "display_name": str(item.get("name") or model_id),
             "context_length": item.get("context_window"),
@@ -179,13 +177,13 @@ def discover_models():
             unique.append(item)
     return unique, {
         "openrouter_catalogue_count": len(openrouter_models),
-        "freemodel_catalogue_count": len(freemodel_models),
-        "freemodel_catalogue_status": catalogue_status,
+        "bansos_catalogue_count": len(bansos_models),
+        "bansos_catalogue_status": catalogue_status,
         "selected_count": len(unique),
         "openrouter_provider_counts": counts,
-        "freemodel_configured_model_ids": list(free_ids),
-        "freemodel_available_model_ids": list(fm_by_id),
-        "freemodel_unavailable_configured_ids": [model_id for model_id in free_ids if model_id not in available_fm],
+        "bansos_configured_model_ids": list(free_ids),
+        "bansos_available_model_ids": list(fm_by_id),
+        "bansos_unavailable_configured_ids": [model_id for model_id in free_ids if model_id not in available_fm],
         "selection_policy": "configured_allowlist_only; unconfigured catalogue models are not queried",
     }
 
@@ -251,8 +249,8 @@ def call_model(item, prompt, max_tokens):
         key = os.environ["OPENROUTER_API_KEY"]
         base = OPENROUTER_BASE
     else:
-        key = os.environ["FREEMODEL_API_KEY"]
-        base = FREEMODEL_BASE
+        key = os.environ["BANSOS_API_KEY"]
+        base = BANSOS_BASE
 
     body = {
         "model": item["model"],
@@ -314,8 +312,8 @@ def main():
         except Exception as exc:
             errors.append({"model": label, "error": str(exc)[:600]})
             print(f"FAILED {label}: {str(exc)[:300]}", flush=True)
-        if item["provider"] == "freemodel":
-            # FreeModel's documented free-plan ceiling is 30 requests/minute.
+        if item["provider"] == "bansos":
+            # BG Bot's documented free-plan ceiling is 30 requests/minute.
             time.sleep(2.1)
 
     result = {
