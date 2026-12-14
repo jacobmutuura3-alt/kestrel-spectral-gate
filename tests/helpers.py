@@ -12,8 +12,8 @@ def evidence_is_sufficient(value):
     # Require evidence of both independent corrections: batch-blank handling
     # and removal/modeling of the polynomial baseline/drift artifact.
     blank_handling = _has_any(text, [
-        r"blank.{0,35}(subtract|correct|remove|compensat|account|adjust)",
-        r"(subtract|correct|remove|compensat|account|adjust).{0,35}blank",
+        r"blank.{0,35}(subtract|correct|correction|remove|compensat|account|adjust)",
+        r"(subtract|correct|correction|remove|compensat|account|adjust).{0,35}blank",
         r"background correction", r"blank corrected",
     ])
     baseline_handling = (
