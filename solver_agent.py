@@ -229,7 +229,7 @@ def call_model(item, prompt, max_tokens):
         "messages": [{"role": "user", "content": prompt}],
     }
     response = request_json(
-        base + "/chat/completions", key, method="POST", body=body, timeout=150
+        base + "/chat/completions", key, method="POST", body=body, timeout=60, retries=1
     )
     choices = response.get("choices") or []
     if not choices:
