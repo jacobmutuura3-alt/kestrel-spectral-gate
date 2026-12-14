@@ -4,12 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "Catalogue checks model access without spending inference tokens; evaluate runs all five rounds."
+        description: "catalogue checks model lists only; smoke_test sends one tiny prompt per route; evaluate runs all five rounds."
         required: true
         type: choice
         default: catalogue
         options:
           - catalogue
+          - smoke_test
           - evaluate
 
 permissions:
@@ -35,6 +36,9 @@ jobs:
       - name: Discover and validate provider model catalogues
         if: inputs.mode == 'catalogue'
         run: python solver_agent.py --list-models
+      - name: Run one-prompt-per-model inference smoke test
+        if: inputs.mode == 'smoke_test'
+        run: python smoke_test.py
       - name: Run five-round independent model evaluation
         if: inputs.mode == 'evaluate'
         run: python round_runner.py
@@ -45,6 +49,8 @@ jobs:
           name: kestrel-two-provider-results
           path: |
             model_catalog.json
+            smoke_test_report.json
+            smoke_test_report.md
             results_log.md
             result.json
           if-no-files-found: warn
