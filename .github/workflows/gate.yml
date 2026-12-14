@@ -1,7 +1,16 @@
-name: Project Kestrel Local Difficulty Gate
+name: Project Kestrel Two-Provider Difficulty Gate
 
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "Catalogue checks model access without spending inference tokens; evaluate runs all five rounds."
+        required: true
+        type: choice
+        default: catalogue
+        options:
+          - catalogue
+          - evaluate
 
 permissions:
   contents: read
@@ -9,11 +18,10 @@ permissions:
 jobs:
   difficulty-gate:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     env:
-      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-      GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+      OPENROUTER_API_KEY: \${{ secrets.OPENROUTER_API_KEY }}
+      FREEMODEL_API_KEY: \${{ secrets.FREEMODEL_API_KEY }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -24,13 +32,20 @@ jobs:
           cache: pip
       - name: Install dependencies
         run: python -m pip install --upgrade pip && pip install -r requirements.txt
-      - name: Run five-round difficulty gate
+      - name: Discover and validate provider model catalogues
+        if: inputs.mode == 'catalogue'
+        run: python solver_agent.py --list-models
+      - name: Run five-round independent model evaluation
+        if: inputs.mode == 'evaluate'
         run: python round_runner.py
-      - name: Upload five-round report
+      - name: Upload catalogue and evaluation report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: kestrel-difficulty-gate-results
-          path: results_log.md
+          name: kestrel-two-provider-results
+          path: |
+            model_catalog.json
+            results_log.md
+            result.json
           if-no-files-found: warn
           retention-days: 30
