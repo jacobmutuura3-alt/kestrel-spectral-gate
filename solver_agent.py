@@ -87,7 +87,11 @@ def select_openrouter_models(models, counts):
             model_id = str(item["id"])
             if not model_id.startswith(prefix):
                 continue
-            if ":batch" in model_id.lower() or "/batch" in model_id.lower():
+            lowered_id = model_id.lower()
+            if ":batch" in lowered_id or "/batch" in lowered_id:
+                continue
+            # Exclude known image-generation-only families from a text-chat evaluation.
+            if "nano-banana" in lowered_id or "image-gen" in lowered_id or "image-generation" in lowered_id:
                 continue
             architecture = item.get("architecture") or {}
             outputs = architecture.get("output_modalities")
