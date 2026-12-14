@@ -107,10 +107,17 @@ def select_openrouter_models(models, counts):
                 f"chat models; {count} are required. Check the provider catalogue."
             )
         for item in eligible[: int(count)]:
+            pricing = item.get("pricing") or {}
             selected.append({
                 "provider": "openrouter",
                 "model": str(item["id"]),
                 "display_name": str(item.get("name") or item["id"]),
+                "created": item.get("created"),
+                "context_length": item.get("context_length"),
+                "pricing": {
+                    "prompt_per_token": pricing.get("prompt"),
+                    "completion_per_token": pricing.get("completion"),
+                },
             })
     return selected
 
@@ -137,11 +144,20 @@ def discover_models():
             + ", ".join(missing)
             + ". Check the FreeModel plan, key scopes and current model catalogue."
         )
-    selected.extend({
-        "provider": "freemodel",
-        "model": model_id,
-        "display_name": model_id,
-    } for model_id in free_ids)
+    fm_by_id = {str(item["id"]): item for item in freemodel_models}
+    for model_id in free_ids:
+        item = fm_by_id[model_id]
+        pricing = item.get("pricing") or {}
+        selected.append({
+            "provider": "freemodel",
+            "model": model_id,
+            "display_name": str(item.get("name") or model_id),
+            "context_length": item.get("context_length"),
+            "pricing": {
+                "prompt_per_token": pricing.get("prompt"),
+                "completion_per_token": pricing.get("completion"),
+            },
+        })
 
     # Preserve provider/model identity; do not collapse different routes or aliases.
     seen = set()
