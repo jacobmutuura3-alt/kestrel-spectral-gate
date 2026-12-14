@@ -1,106 +1,295 @@
 #!/usr/bin/env python3
-"""Run available model solvers, or a local baseline when no API keys are configured."""
+"""Independently query configured models through OpenRouter and FreeModel.in."""
 from __future__ import annotations
-import json, os, re, urllib.request, urllib.error
+
+import argparse
+import json
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.request
 from pathlib import Path
-import numpy as np
-import pandas as pd
+
+try:
+    import tomllib
+except ModuleNotFoundError:
+    import tomli as tomllib
+
+OPENROUTER_BASE = "https://openrouter.ai/api/v1"
+FREEMODEL_BASE = "https://freemodel.in/v1"
+DEFAULT_FREEMODEL_FREE_MODELS = [
+    "gpt-6.2-astra",
+    "gpt-6-luna",
+    "grok-4.7",
+    "claude-haiku-5.5",
+    "glm-5.3-flash",
+    "deepseek-v4.1-flash-1017",
+]
+PROVIDER_COUNTS = {
+    "anthropic/": 4,
+    "openai/": 5,
+    "google/": 3,
+    "x-ai/": 3,
+}
+
+
+def load_config():
+    return tomllib.loads(Path("config.toml").read_text(encoding="utf-8"))
+
+
+def request_json(url, key, method="GET", body=None, timeout=90):
+    headers = {"Authorization": "Bearer " + key, "Accept": "application/json"}
+    data = None
+    if body is not None:
+        data = json.dumps(body).encode("utf-8")
+        headers["Content-Type"] = "application/json"
+    request = urllib.request.Request(url, data=data, headers=headers, method=method)
+    last_error = None
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                return json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="replace")[:600]
+            last_error = RuntimeError(f"HTTP {exc.code} from {url}: {detail}")
+            if exc.code == 429 or 500 <= exc.code < 600:
+                wait = exc.headers.get("Retry-After")
+                try:
+                    delay = min(30, max(2, int(wait))) if wait else 2 ** attempt
+                except ValueError:
+                    delay = 2 ** attempt
+                if attempt < 3:
+                    time.sleep(delay)
+                    continue
+            raise last_error from exc
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+            last_error = RuntimeError(f"Request failed for {url}: {exc}")
+            if attempt < 3:
+                time.sleep(2 ** attempt)
+                continue
+    raise last_error or RuntimeError(f"Request failed for {url}")
+
+
+def model_data(response):
+    data = response.get("data", response.get("models", []))
+    if not isinstance(data, list):
+        raise RuntimeError("Unexpected model catalogue response: expected a data array.")
+    return [item for item in data if isinstance(item, dict) and item.get("id")]
+
+
+def select_openrouter_models(models, counts):
+    selected = []
+    for prefix, count in counts.items():
+        eligible = []
+        for item in models:
+            model_id = str(item["id"])
+            if not model_id.startswith(prefix):
+                continue
+            if ":batch" in model_id.lower() or "/batch" in model_id.lower():
+                continue
+            architecture = item.get("architecture") or {}
+            outputs = architecture.get("output_modalities")
+            if outputs and "text" not in outputs:
+                continue
+            eligible.append(item)
+        eligible.sort(
+            key=lambda item: (
+                int(item.get("created") or 0),
+                str(item["id"]).lower(),
+            ),
+            reverse=True,
+        )
+        if len(eligible) < int(count):
+            raise RuntimeError(
+                f"OpenRouter returned only {len(eligible)} eligible {prefix.rstrip('/')} "
+                f"chat models; {count} are required. Check the provider catalogue."
+            )
+        for item in eligible[: int(count)]:
+            selected.append({
+                "provider": "openrouter",
+                "model": str(item["id"]),
+                "display_name": str(item.get("name") or item["id"]),
+            })
+    return selected
+
+
+def discover_models():
+    config = load_config()
+    openrouter_key = os.getenv("OPENROUTER_API_KEY")
+    freemodel_key = os.getenv("FREEMODEL_API_KEY")
+    if not openrouter_key or not freemodel_key:
+        raise RuntimeError("Both OPENROUTER_API_KEY and FREEMODEL_API_KEY must be configured.")
+
+    openrouter_models = model_data(request_json(OPENROUTER_BASE + "/models", openrouter_key))
+    counts = config.get("openrouter_model_counts", PROVIDER_COUNTS)
+    selected = select_openrouter_models(openrouter_models, counts)
+
+    freemodel_models = model_data(request_json(FREEMODEL_BASE + "/models", freemodel_key))
+    available_fm = {str(item["id"]) for item in freemodel_models}
+    fm_config = config.get("freemodel", {})
+    free_ids = fm_config.get("model_ids", DEFAULT_FREEMODEL_FREE_MODELS)
+    missing = [model_id for model_id in free_ids if model_id not in available_fm]
+    if missing:
+        raise RuntimeError(
+            "These configured FreeModel model IDs were not returned by your key: "
+            + ", ".join(missing)
+            + ". Check the FreeModel plan, key scopes and current model catalogue."
+        )
+    selected.extend({
+        "provider": "freemodel",
+        "model": model_id,
+        "display_name": model_id,
+    } for model_id in free_ids)
+
+    # Preserve provider/model identity; do not collapse different routes or aliases.
+    seen = set()
+    unique = []
+    for item in selected:
+        identity = (item["provider"], item["model"])
+        if identity not in seen:
+            seen.add(identity)
+            unique.append(item)
+    return unique, {
+        "openrouter_catalogue_count": len(openrouter_models),
+        "freemodel_catalogue_count": len(freemodel_models),
+        "selected_count": len(unique),
+        "openrouter_provider_counts": counts,
+        "freemodel_model_ids": list(free_ids),
+    }
+
+
+def extract_json(text):
+    text = text.strip()
+    try:
+        value = json.loads(text)
+        if isinstance(value, dict):
+            return value
+    except json.JSONDecodeError:
+        pass
+    match = re.search(r"\{.*\}", text, re.S)
+    if match:
+        try:
+            value = json.loads(match.group(0))
+            if isinstance(value, dict):
+                return value
+        except json.JSONDecodeError:
+            pass
+    raise ValueError("Model did not return a valid JSON object.")
+
 
 def dataset_payload():
+    import pandas as pd
     root = Path("data")
     manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
     scans = pd.read_csv(root / "scans.csv")
     blanks = pd.read_csv(root / "blanks.csv")
     refs = pd.read_csv(root / "reference_panel.csv")
-    return {"manifest": manifest, "scans": scans.to_dict(orient="records"),
-            "blanks": blanks.to_dict(orient="records"), "reference_panel": refs.to_dict(orient="records")}
+    return {
+        "manifest": manifest,
+        "scans": scans.to_dict(orient="records"),
+        "blanks": blanks.to_dict(orient="records"),
+        "reference_panel": refs.to_dict(orient="records"),
+    }
 
-def local_candidate(payload):
-    scans = pd.DataFrame(payload["scans"])
-    blanks = pd.DataFrame(payload["blanks"])
-    refs = pd.DataFrame(payload["reference_panel"])
-    scan_matrix = scans.pivot(index="scan_id", columns="wavelength_nm", values="absorbance").sort_index(axis=1)
-    blank_matrix = blanks.pivot(index="blank_id", columns="wavelength_nm", values="absorbance").sort_index(axis=1)
-    wavelengths = scan_matrix.columns.to_numpy(dtype=float)
-    corrected = scan_matrix.mean(axis=0).to_numpy() - blank_matrix.mean(axis=0).to_numpy()
-    # Remove residual smooth baseline using robust low-order polynomial fit to spectral edges.
-    edge = (wavelengths <= 430) | (wavelengths >= 690)
-    coeff = np.polyfit(wavelengths[edge], corrected[edge], 1)
-    corrected = corrected - np.polyval(coeff, wavelengths)
-    candidates = []
-    for species, group in refs.groupby("species"):
-        ref = group.sort_values("wavelength_nm")["absorbance"].to_numpy(dtype=float)
-        ref = ref / np.linalg.norm(ref)
-        obs = corrected / max(np.linalg.norm(corrected), 1e-12)
-        candidates.append((float(np.dot(obs, ref)), species))
-    species = max(candidates)[1]
-    i535 = int(np.argmin(np.abs(wavelengths-535)))
-    i675 = int(np.argmin(np.abs(wavelengths-675)))
-    ratio = float(corrected[i535] / corrected[i675]) if abs(corrected[i675]) > 1e-9 else 0.0
-    return {"species": species, "corrected_ratio": ratio,
-            "evidence": "Used replicate scans and averaged blanks for a corrected ratio; compared the corrected spectrum with every reference-panel fingerprint and checked the manifest."}
 
-def extract_json(text):
-    text = text.strip()
-    try:
-        obj = json.loads(text)
-        if isinstance(obj, dict): return obj
-    except Exception:
-        pass
-    match = re.search(r"\{.*\}", text, re.S)
-    if match:
-        try: return json.loads(match.group(0))
-        except Exception: pass
-    raise ValueError("Model did not return a JSON object")
+def call_model(item, prompt, max_tokens):
+    if item["provider"] == "openrouter":
+        key = os.environ["OPENROUTER_API_KEY"]
+        base = OPENROUTER_BASE
+    else:
+        key = os.environ["FREEMODEL_API_KEY"]
+        base = FREEMODEL_BASE
 
-def ask_openai(key, prompt):
-    body = {"model":"gpt-4o", "temperature":0, "messages":[{"role":"user","content":prompt}]}
-    req = urllib.request.Request("https://api.openai.com/v1/chat/completions",
-        data=json.dumps(body).encode(), headers={"Authorization":"Bearer "+key,"Content-Type":"application/json"})
-    with urllib.request.urlopen(req, timeout=90) as r:
-        return json.loads(r.read())["choices"][0]["message"]["content"]
+    body = {
+        "model": item["model"],
+        "temperature": 0,
+        "max_tokens": int(max_tokens),
+        "messages": [{"role": "user", "content": prompt}],
+    }
+    response = request_json(
+        base + "/chat/completions", key, method="POST", body=body, timeout=150
+    )
+    choices = response.get("choices") or []
+    if not choices:
+        raise RuntimeError("Chat completion response contained no choices.")
+    content = (choices[0].get("message") or {}).get("content")
+    if isinstance(content, list):
+        content = "\n".join(
+            part.get("text", "") for part in content if isinstance(part, dict)
+        )
+    if not isinstance(content, str) or not content.strip():
+        raise RuntimeError("Model returned empty or unsupported message content.")
+    return content
 
-def ask_anthropic(key, prompt):
-    body = {"model":"claude-3-5-sonnet-20241022", "max_tokens":1200, "temperature":0,
-            "messages":[{"role":"user","content":prompt}]}
-    req = urllib.request.Request("https://api.anthropic.com/v1/messages", data=json.dumps(body).encode(),
-        headers={"x-api-key":key,"anthropic-version":"2023-06-01","Content-Type":"application/json"})
-    with urllib.request.urlopen(req, timeout=90) as r:
-        return json.loads(r.read())["content"][0]["text"]
-
-def ask_google(key, prompt):
-    url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-pro:generateContent?key="+key
-    body = {"contents":[{"parts":[{"text":prompt}]}],"generationConfig":{"temperature":0}}
-    req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type":"application/json"})
-    with urllib.request.urlopen(req, timeout=90) as r:
-        return json.loads(r.read())["candidates"][0]["content"]["parts"][0]["text"]
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--list-models", action="store_true",
+                        help="Discover and print selected models without running inference.")
+    args = parser.parse_args()
+
+    models, catalogue = discover_models()
+    if args.list_models:
+        output = {"catalogue": catalogue, "models": models}
+        Path("model_catalog.json").write_text(
+            json.dumps(output, indent=2), encoding="utf-8"
+        )
+        print(json.dumps(output, indent=2))
+        return
+
     payload = dataset_payload()
     instruction = Path("instruction.md").read_text(encoding="utf-8")
-    prompt = instruction + "\n\nDATA (JSON):\n" + json.dumps(payload, separators=(",",":"))
-    providers = [
-        ("openai-gpt-4o", os.getenv("OPENAI_API_KEY"), ask_openai),
-        ("anthropic-claude", os.getenv("ANTHROPIC_API_KEY"), ask_anthropic),
-        ("google-gemini", os.getenv("GOOGLE_API_KEY"), ask_google),
-    ]
+    prompt = (
+        instruction
+        + "\n\nDATA (JSON):\n"
+        + json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
+    )
+    config = load_config()
+    max_tokens = int(config.get("max_output_tokens_per_model", 1000))
     candidates, errors = [], []
-    for name, key, call in providers:
-        if not key: continue
+
+    for index, item in enumerate(models, start=1):
+        label = item["provider"] + ":" + item["model"]
+        print(f"[{index}/{len(models)}] Querying {label}", flush=True)
         try:
-            answer = extract_json(call(key, prompt))
-            answer["model"] = name
+            answer = extract_json(call_model(item, prompt, max_tokens))
+            answer["model"] = label
+            answer["provider"] = item["provider"]
+            answer["model_id"] = item["model"]
             candidates.append(answer)
         except Exception as exc:
-            errors.append({"model":name,"error":str(exc)[:400]})
-    if not candidates:
-        answer = local_candidate(payload)
-        answer["model"] = "local-simulated-baseline"
-        candidates.append(answer)
-    result = {"candidates": candidates, "provider_errors": errors,
-              "evaluation_mode": "provider-models" if any(c["model"] != "local-simulated-baseline" for c in candidates) else "local-simulation"}
-    Path("result.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
-    print(f"Wrote {len(candidates)} candidate(s); mode={result['evaluation_mode']}.")
+            errors.append({"model": label, "error": str(exc)[:600]})
+            print(f"FAILED {label}: {str(exc)[:300]}", flush=True)
+        if item["provider"] == "freemodel":
+            # FreeModel's documented free-plan ceiling is 30 requests/minute.
+            time.sleep(2.1)
+
+    result = {
+        "candidates": candidates,
+        "provider_errors": errors,
+        "evaluation_mode": "two-provider-independent-models",
+        "expected_model_count": len(models),
+        "successful_model_count": len(candidates),
+        "catalogue": catalogue,
+        "selected_models": models,
+    }
+    Path("result.json").write_text(
+        json.dumps(result, indent=2), encoding="utf-8"
+    )
+    print(
+        f"Wrote {len(candidates)}/{len(models)} model candidates; "
+        f"errors={len(errors)}.",
+        flush=True,
+    )
+    if errors or len(candidates) != len(models):
+        print(
+            "Evaluation is incomplete. The gate will not score a partial model pool.",
+            file=sys.stderr,
+        )
+        sys.exit(2)
+
 
 if __name__ == "__main__":
     main()
