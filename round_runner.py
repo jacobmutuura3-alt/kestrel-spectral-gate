@@ -128,7 +128,7 @@ def main():
         "UNSOLVABLE" if average == 0.0 else "TOO EASY"
     )
     openrouter_count = sum(model.startswith("openrouter:") for model in (model_pool or []))
-    freemodel_count = sum(model.startswith("bansos:") for model in (model_pool or []))
+    bansos_count = sum(model.startswith("bansos:") for model in (model_pool or []))
     model_count = len(model_pool or [])
     lines = [
         "# Project Kestrel — Two-Provider Difficulty Gate",
