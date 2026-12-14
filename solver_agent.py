@@ -210,19 +210,41 @@ def extract_json(text):
 
 
 def dataset_payload():
+    """Serialize spectra as wavelength vectors, avoiding repeated row metadata."""
     import pandas as pd
     root = Path("data")
     manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
     scans = pd.read_csv(root / "scans.csv")
     blanks = pd.read_csv(root / "blanks.csv")
     refs = pd.read_csv(root / "reference_panel.csv")
-    return {
-        "manifest": manifest,
-        "scans": scans.to_dict(orient="records"),
-        "blanks": blanks.to_dict(orient="records"),
-        "reference_panel": refs.to_dict(orient="records"),
-    }
 
+    wavelengths = sorted(float(x) for x in scans["wavelength_nm"].unique())
+
+    def vectors(frame, group_columns, value_column="absorbance"):
+        output = []
+        for keys, group in frame.groupby(group_columns, sort=True):
+            if not isinstance(keys, tuple):
+                keys = (keys,)
+            ordered = group.sort_values("wavelength_nm")
+            output.append({
+                "id": [str(x) for x in keys],
+                "values": [round(float(x), 6) for x in ordered[value_column].tolist()],
+            })
+        return output
+
+    return {
+        "manifest": {
+            "dataset_id": manifest["dataset_id"],
+            "sample_id": manifest["sample_id"],
+            "scan_replicates": manifest["scan_replicates"],
+            "blank_replicates": manifest["blank_replicates"],
+            "reference_species_count": manifest["reference_species_count"],
+        },
+        "wavelength_nm": wavelengths,
+        "scans": vectors(scans, ["sample_id", "replicate_id"]),
+        "blanks": vectors(blanks, ["blank_id"]),
+        "reference_panel": vectors(refs, ["species", "reference_role"]),
+    }
 
 def call_model(item, prompt, max_tokens):
     if item["provider"] == "openrouter":
