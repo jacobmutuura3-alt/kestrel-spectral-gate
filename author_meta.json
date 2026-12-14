@@ -1,0 +1,12 @@
+{
+  "task_id": "spectral-fingerprint-reconcile",
+  "title": "Spectral fingerprint identification under batch artifacts",
+  "source": "Synthetic data created for this task",
+  "license": "CC0-1.0",
+  "data_files": [
+    {"path":"data/scans.csv","source_url":"https://github.com/jacobmutuura3-alt/kestrel-spectral-gate/blob/main/data/scans.csv"},
+    {"path":"data/blanks.csv","source_url":"https://github.com/jacobmutuura3-alt/kestrel-spectral-gate/blob/main/data/blanks.csv"},
+    {"path":"data/reference_panel.csv","source_url":"https://github.com/jacobmutuura3-alt/kestrel-spectral-gate/blob/main/data/reference_panel.csv"},
+    {"path":"data/manifest.json","source_url":"https://github.com/jacobmutuura3-alt/kestrel-spectral-gate/blob/main/data/manifest.json"}
+  ]
+}
