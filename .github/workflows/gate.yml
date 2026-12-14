@@ -53,5 +53,7 @@ jobs:
             smoke_test_report.md
             results_log.md
             result.json
+            score_detail.json
+            logs/verifier/reward.txt
           if-no-files-found: warn
           retention-days: 30
