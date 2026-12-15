@@ -154,12 +154,7 @@ def discover_models():
             raise RuntimeError("BG Bot /v1/models did not advertise configured model IDs: " + ", ".join(missing_ids))
         catalogue_status = "live"
     except Exception as exc:
-        # Fail closed: do not call unverified model IDs after catalogue discovery fails.
-        bansos_models = []
-        fm_by_id = {}
-        available_fm = set()
-        ordered_fm_ids = list(configured_ids)
-        catalogue_status = "fallback_after_catalogue_error: " + str(exc)[:240]
+        raise RuntimeError("BG Bot model catalogue validation failed: " + str(exc)) from exc
     for model_id in ordered_bansos_ids:
         item = bansos_by_id.get(model_id, {"id": model_id})
         pricing = item.get("pricing") or {}
