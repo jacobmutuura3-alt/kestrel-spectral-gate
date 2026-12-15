@@ -317,7 +317,7 @@ def main():
             raw, usage, served_model, request_id = call_model(item, prompt, max_tokens)
             answer = extract_json(raw)
             answer["model"] = label
-            answer["provider"] = "openrouter"
+            answer["provider"] = "nvidia"
             answer["model_id"] = item["model"]
             candidates.append(answer)
             usage_records.append({
