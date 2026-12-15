@@ -11,8 +11,8 @@ from pathlib import Path
 from solver_agent import discover_models, NVIDIA_BASE
 
 PROMPT = "What is 2 + 2? Answer with a short, ordinary sentence."
-MAX_TOKENS = 256
-TIMEOUT_SECONDS = 150
+MAX_TOKENS = 64
+TIMEOUT_SECONDS = 45
 
 
 def safe_error(value):
