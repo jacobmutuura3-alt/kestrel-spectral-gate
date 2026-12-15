@@ -245,14 +245,35 @@ def call_model(item, prompt, max_tokens):
     )
     choices = response.get("choices") or []
     if not choices:
-        raise RuntimeError("OpenRouter chat completion returned no choices.")
-    content = (choices[0].get("message") or {}).get("content")
+        raise RuntimeError("NVIDIA chat completion returned no choices.")
+    choice = choices[0] if isinstance(choices[0], dict) else {}
+    message = choice.get("message") or {}
+    content = message.get("content")
     if isinstance(content, list):
-        content = "\n".join(
+        content = "\\n".join(
             part.get("text", "") for part in content if isinstance(part, dict)
         )
     if not isinstance(content, str) or not content.strip():
-        raise RuntimeError("Model returned empty or unsupported message content.")
+        # Record only structural metadata. Never log hidden reasoning or raw
+        # provider response bodies, which may contain private model content.
+        usage = response.get("usage") or {}
+        diagnostics = {
+            "finish_reason": choice.get("finish_reason"),
+            "message_fields": sorted(str(key) for key in message.keys()),
+            "content_type": type(message.get("content")).__name__,
+            "content_length": (
+                len(message.get("content"))
+                if isinstance(message.get("content"), (str, list)) else None
+            ),
+            "completion_tokens": usage.get("completion_tokens"),
+            "refusal_present": bool(message.get("refusal")),
+            "tool_calls_count": len(message.get("tool_calls") or []),
+            "reasoning_content_present": bool(message.get("reasoning_content")),
+        }
+        raise RuntimeError(
+            "Model returned no usable visible text; safe response diagnostics: "
+            + json.dumps(diagnostics, sort_keys=True)
+        )
     return content, response.get("usage") or {}, response.get("model"), response.get("id")
 
 
