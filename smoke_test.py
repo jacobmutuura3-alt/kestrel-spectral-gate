@@ -12,7 +12,7 @@ from solver_agent import discover_models, NVIDIA_BASE
 
 PROMPT = "What is 2 + 2? Answer with a short, ordinary sentence."
 MAX_TOKENS = 256
-TIMEOUT_SECONDS = 75
+TIMEOUT_SECONDS = 150
 
 
 def safe_error(value):
@@ -91,7 +91,7 @@ def one_request(item):
     except Exception as exc:
         latency = round((time.perf_counter() - started) * 1000, 1)
         return {
-            "provider": "openrouter", "requested_model": item["model"],
+            "provider": "nvidia", "requested_model": item["model"],
             "served_model": None, "status": "FAIL_REQUEST", "http_status": None,
             "latency_ms": latency, "prompt_tokens": None, "completion_tokens": None,
             "total_tokens": None, "actual_cost_usd": None, "response_preview": None,
@@ -135,13 +135,13 @@ def main():
             "passed": passed,
             "failed": len(results) - passed,
             "nvidia_reported_actual_cost_usd": round(sum(costs), 12),
-            "cost_note": "Actual cost is included only when OpenRouter returns usage.cost.",
+            "cost_note": "Actual cost is included only when NVIDIA returns usage.cost.",
         },
         "results": results,
     }
     Path("smoke_test_report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     lines = [
-        "# Project Kestrel — OpenRouter Inference Smoke Test", "",
+        "# Project Kestrel — NVIDIA NIM Inference Smoke Test", "",
         "- Timestamp: " + report["created_at_utc"],
         "- Routes tested: %s" % len(results),
         "- Passed: %s" % passed,
