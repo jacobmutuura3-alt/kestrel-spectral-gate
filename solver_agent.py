@@ -18,12 +18,18 @@ except ModuleNotFoundError:
     import tomli as tomllib
 
 OPENROUTER_BASE = "https://openrouter.ai/api/v1"
-BANSOS_BASE = "https://ai.geraikita.com/v1/claude"
+BANSOS_BASE = "https://bansos.gratis/v1"
 DEFAULT_BANSOS_MODELS = [
-    "deepseek-v4-flash",
-    "glm-5.3-flash",
-    "qwen3.8-flash",
-    "qwen3.8-max",
+    "claude-fable-5.2",
+    "claude-opus-5.5",
+    "gpt-6.2-astra",
+    "gpt-6.2-sol",
+    "gemini-4-carbon",
+    "deepseek-v4.1-flash-1017",
+    "qwen4-max",
+    "glm-5.4",
+    "kimi-k3.1-pro",
+    "minimax-m4",
 ]
 PROVIDER_COUNTS = {
     "anthropic/": 4,
@@ -39,11 +45,8 @@ def load_config():
 
 def request_json(url, key, method="GET", body=None, timeout=90, retries=4):
     headers = {"Accept": "application/json"}
-    if "ai.geraikita.com" in url:
-        # Geraikita/Bansos documents x-api-key authentication (gk-... keys).
-        headers["x-api-key"] = key
-    else:
-        headers["Authorization"] = "Bearer " + key
+    # BG Bot uses Bearer authentication for its sk- API credentials.
+    headers["Authorization"] = "Bearer " + key
     data = None
     if body is not None:
         data = json.dumps(body).encode("utf-8")
