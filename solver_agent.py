@@ -38,7 +38,12 @@ def load_config():
 
 
 def request_json(url, key, method="GET", body=None, timeout=90, retries=4):
-    headers = {"Authorization": "Bearer " + key, "Accept": "application/json"}
+    headers = {"Accept": "application/json"}
+    if "ai.geraikita.com" in url:
+        # Geraikita/Bansos documents x-api-key authentication (gk-... keys).
+        headers["x-api-key"] = key
+    else:
+        headers["Authorization"] = "Bearer " + key
     data = None
     if body is not None:
         data = json.dumps(body).encode("utf-8")
