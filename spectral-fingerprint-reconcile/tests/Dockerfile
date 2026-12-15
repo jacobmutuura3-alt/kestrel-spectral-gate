@@ -3,7 +3,7 @@ WORKDIR /workspace
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 RUN mkdir -p /workspace/output /logs/verifier
 COPY tests/ /tests/
-COPY data/ /workspace/data/
+COPY spectral-fingerprint-reconcile/data/ /workspace/data/
 COPY rubrics.json /workspace/rubrics.json
-COPY instruction.md /workspace/instruction.md
+COPY spectral-fingerprint-reconcile/instruction.md /workspace/instruction.md
 ENTRYPOINT ["/bin/sh", "/tests/test.sh"]
