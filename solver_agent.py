@@ -128,12 +128,17 @@ def discover_models():
     config = load_config()
     openrouter_key = os.getenv("OPENROUTER_API_KEY")
     bansos_key = os.getenv("BANSOS_API_KEY")
-    if not openrouter_key or not bansos_key:
-        raise RuntimeError("Both OPENROUTER_API_KEY and BANSOS_API_KEY must be configured.")
+    if not bansos_key:
+        raise RuntimeError("BANSOS_API_KEY must be configured.")
 
-    openrouter_models = model_data(request_json(OPENROUTER_BASE + "/models", openrouter_key))
-    counts = config.get("openrouter_model_counts", PROVIDER_COUNTS)
-    selected = select_openrouter_models(openrouter_models, counts)
+    openrouter_models = []
+    selected = []
+    counts = config.get("openrouter_model_counts", {})
+    if any(int(value) > 0 for value in counts.values()):
+        if not openrouter_key:
+            raise RuntimeError("OPENROUTER_API_KEY is required because OpenRouter routes are enabled.")
+        openrouter_models = model_data(request_json(OPENROUTER_BASE + "/models", openrouter_key))
+        selected = select_openrouter_models(openrouter_models, counts)
 
     bansos_config = config.get("bansos", {})
     configured_ids = bansos_config.get("model_ids", DEFAULT_BANSOS_MODELS)
@@ -149,15 +154,14 @@ def discover_models():
             raise RuntimeError("BG Bot /v1/models did not advertise configured model IDs: " + ", ".join(missing_ids))
         catalogue_status = "live"
     except Exception as exc:
-        # A catalogue outage must not block previously smoke-tested routes.
-        # Each configured route is still called and independently validated.
+        # Fail closed: do not call unverified model IDs after catalogue discovery fails.
         bansos_models = []
         fm_by_id = {}
         available_fm = set()
         ordered_fm_ids = list(configured_ids)
         catalogue_status = "fallback_after_catalogue_error: " + str(exc)[:240]
-    for model_id in ordered_fm_ids:
-        item = fm_by_id.get(model_id, {"id": model_id})
+    for model_id in ordered_bansos_ids:
+        item = bansos_by_id.get(model_id, {"id": model_id})
         pricing = item.get("pricing") or {}
         selected.append({
             "provider": "bansos",
@@ -184,7 +188,7 @@ def discover_models():
         "bansos_catalogue_status": catalogue_status,
         "selected_count": len(unique),
         "openrouter_provider_counts": counts,
-        "bansos_configured_model_ids": list(free_ids),
+        "bansos_configured_model_ids": list(configured_ids),
         "bansos_available_model_ids": list(bansos_by_id),
         "bansos_unavailable_configured_ids": [model_id for model_id in free_ids if model_id not in available_bansos],
         "selection_policy": "configured_allowlist_only; unconfigured catalogue models are not queried",
