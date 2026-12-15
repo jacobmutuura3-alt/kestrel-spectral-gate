@@ -67,6 +67,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--noise-level", type=float, default=noise)
     parser.add_argument("--drift-factor", type=float, default=drift)
+    parser.add_argument("--seed-offset", type=int, default=0)
     args = parser.parse_args()
 
     entries, scores = [], []
@@ -77,7 +78,7 @@ def main():
             sys.executable, "data_generator.py",
             "--noise-level", str(args.noise_level),
             "--drift-factor", str(args.drift_factor),
-            "--seed", str(8100 + number),
+            "--seed", str(8100 + args.seed_offset + number),
         ])
         try:
             run([sys.executable, "solver_agent.py"])
