@@ -2,9 +2,14 @@ target_max_score = 0.6
 num_rounds = 5
 max_output_tokens_per_model = 1200
 
-# xKiro live catalogue selection: one model from each provider family.
-[openrouter_model_counts]
-"anthropic/" = 0
-"openai/" = 1
+# NVIDIA NIM hosted free-tier candidates; smoke test verifies actual access.
+nvidia_model_allowlist = [
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "z-ai/glm-5.3-flash",
+  "google/gemma-3-12b-it",
+]
+
+[nvidia_model_counts]
+"nvidia/" = 1
+"z-ai/" = 1
 "google/" = 1
-"x-ai/" = 1
