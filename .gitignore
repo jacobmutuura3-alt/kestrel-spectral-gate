@@ -1,0 +1,23 @@
+# Private evaluation truth must never enter the public repository.
+data/.truth.json
+**/.truth.json
+
+# Local and generated evaluation outputs (GitHub Actions uploads these as artifacts).
+model_catalog.json
+result.json
+score_detail.json
+smoke_test_report.json
+smoke_test_report.md
+results_log.md
+logs/
+
+# Python and local environment files.
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.env.*
+
+# Submission archives are produced only after the difficulty gate passes.
+*.zip
