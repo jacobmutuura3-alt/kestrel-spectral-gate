@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independently query configured models through OpenRouter and CanTrustAI."""
+"""Discover and independently query the configured OpenRouter model pool."""
 from __future__ import annotations
 
 import argparse
@@ -9,6 +9,7 @@ import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -18,18 +19,7 @@ except ModuleNotFoundError:
     import tomli as tomllib
 
 OPENROUTER_BASE = "https://openrouter.ai/api/v1"
-CANTRUSTAI_BASE = "https://api.cantrustai.xyz/v1"
-DEFAULT_CANTRUSTAI_MODELS = [
-    "cantrustai:deepseek-v4.1-flash",
-    "cantrustai:glm-5.3-flash",
-    "cantrustai:claude-haiku-5.5",
-]
-PROVIDER_COUNTS = {
-    "anthropic/": 4,
-    "openai/": 5,
-    "google/": 3,
-    "x-ai/": 3,
-}
+DEFAULT_COUNTS = {"anthropic/": 4, "openai/": 5, "google/": 3, "x-ai/": 3}
 
 
 def load_config():
@@ -37,9 +27,7 @@ def load_config():
 
 
 def request_json(url, key, method="GET", body=None, timeout=90, retries=4):
-    headers = {"Accept": "application/json"}
-    # CanTrustAI uses Bearer authentication for its sk- API credentials.
-    headers["Authorization"] = "Bearer " + key
+    headers = {"Accept": "application/json", "Authorization": "Bearer " + key}
     data = None
     if body is not None:
         data = json.dumps(body).encode("utf-8")
@@ -52,11 +40,11 @@ def request_json(url, key, method="GET", body=None, timeout=90, retries=4):
                 return json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", errors="replace")[:600]
-            last_error = RuntimeError(f"HTTP {exc.code} from {url}: {detail}")
+            last_error = RuntimeError("HTTP %s from %s: %s" % (exc.code, url, detail))
             if exc.code == 429 or 500 <= exc.code < 600:
-                wait = exc.headers.get("Retry-After")
+                retry_after = exc.headers.get("Retry-After")
                 try:
-                    delay = min(30, max(2, int(wait))) if wait else 2 ** attempt
+                    delay = min(30, max(2, int(retry_after))) if retry_after else 2 ** attempt
                 except ValueError:
                     delay = 2 ** attempt
                 if attempt < max(1, int(retries)) - 1:
@@ -64,23 +52,26 @@ def request_json(url, key, method="GET", body=None, timeout=90, retries=4):
                     continue
             raise last_error from exc
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
-            last_error = RuntimeError(f"Request failed for {url}: {exc}")
+            last_error = RuntimeError("Request failed for %s: %s" % (url, exc))
             if attempt < max(1, int(retries)) - 1:
                 time.sleep(2 ** attempt)
                 continue
-    raise last_error or RuntimeError(f"Request failed for {url}")
+    raise last_error or RuntimeError("Request failed for %s" % url)
 
 
 def model_data(response):
     data = response.get("data", response.get("models", []))
     if not isinstance(data, list):
-        raise RuntimeError("Unexpected model catalogue response: expected a data array.")
+        raise RuntimeError("Unexpected OpenRouter catalogue: expected a data array.")
     return [item for item in data if isinstance(item, dict) and item.get("id")]
 
 
 def select_openrouter_models(models, counts):
     selected = []
-    for prefix, count in counts.items():
+    for prefix, raw_count in counts.items():
+        count = int(raw_count)
+        if count < 0:
+            raise RuntimeError("Model count for %s cannot be negative." % prefix)
         eligible = []
         for item in models:
             model_id = str(item["id"])
@@ -89,8 +80,9 @@ def select_openrouter_models(models, counts):
             lowered_id = model_id.lower()
             if ":batch" in lowered_id or "/batch" in lowered_id:
                 continue
-            # Exclude known image-generation-only families from a text-chat evaluation.
-            if "nano-banana" in lowered_id or "image-gen" in lowered_id or "image-generation" in lowered_id:
+            if any(term in lowered_id for term in (
+                "nano-banana", "image-gen", "image-generation"
+            )):
                 continue
             architecture = item.get("architecture") or {}
             outputs = architecture.get("output_modalities")
@@ -98,18 +90,15 @@ def select_openrouter_models(models, counts):
                 continue
             eligible.append(item)
         eligible.sort(
-            key=lambda item: (
-                int(item.get("created") or 0),
-                str(item["id"]).lower(),
-            ),
+            key=lambda item: (int(item.get("created") or 0), str(item["id"]).lower()),
             reverse=True,
         )
-        if len(eligible) < int(count):
+        if len(eligible) < count:
             raise RuntimeError(
-                f"OpenRouter returned only {len(eligible)} eligible {prefix.rstrip('/')} "
-                f"chat models; {count} are required. Check the provider catalogue."
+                "OpenRouter returned only %s eligible %s text models; %s are required."
+                % (len(eligible), prefix.rstrip("/"), count)
             )
-        for item in eligible[: int(count)]:
+        for item in eligible[:count]:
             pricing = item.get("pricing") or {}
             selected.append({
                 "provider": "openrouter",
@@ -122,73 +111,38 @@ def select_openrouter_models(models, counts):
                     "completion_per_token": pricing.get("completion"),
                 },
             })
-    return selected
+    unique, seen = [], set()
+    for item in selected:
+        if item["model"] not in seen:
+            seen.add(item["model"])
+            unique.append(item)
+    return unique
 
 
 def discover_models():
     config = load_config()
-    openrouter_key = os.getenv("OPENROUTER_API_KEY")
-    cantrustai_key = os.getenv("CANTRUSTAI_API_KEY")
-    if not cantrustai_key:
-        raise RuntimeError("CANTRUSTAI_API_KEY must be configured.")
-
-    openrouter_models = []
-    selected = []
-    counts = config.get("openrouter_model_counts", {})
-    if any(int(value) > 0 for value in counts.values()):
-        if not openrouter_key:
-            raise RuntimeError("OPENROUTER_API_KEY is required because OpenRouter routes are enabled.")
-        openrouter_models = model_data(request_json(OPENROUTER_BASE + "/models", openrouter_key))
-        selected = select_openrouter_models(openrouter_models, counts)
-
-    cantrustai_config = config.get("cantrustai", {})
-    configured_ids = cantrustai_config.get("model_ids", DEFAULT_CANTRUSTAI_MODELS)
-    try:
-        cantrustai_models = model_data(request_json(
-            CANTRUSTAI_BASE + "/models", cantrustai_key, timeout=20, retries=2
-        ))
-        available_cantrustai = {str(item["id"]) for item in cantrustai_models}
-        cantrustai_by_id = {str(item["id"]): item for item in cantrustai_models}
-        ordered_cantrustai_ids = [model_id for model_id in configured_ids if model_id in available_cantrustai]
-        missing_ids = [model_id for model_id in configured_ids if model_id not in available_cantrustai]
-        if missing_ids:
-            raise RuntimeError("CanTrustAI /v1/models did not advertise configured model IDs: " + ", ".join(missing_ids))
-        catalogue_status = "live"
-    except Exception as exc:
-        raise RuntimeError("CanTrustAI model catalogue validation failed: " + str(exc)) from exc
-    for model_id in ordered_cantrustai_ids:
-        item = cantrustai_by_id.get(model_id, {"id": model_id})
-        pricing = item.get("pricing") or {}
-        selected.append({
-            "provider": "cantrustai",
-            "model": model_id,
-            "display_name": str(item.get("name") or model_id),
-            "context_length": item.get("context_window"),
-            "pricing": {
-                "input_per_1k_usd": pricing.get("input_per_1k"),
-                "output_per_1k_usd": pricing.get("output_per_1k"),
-            },
-        })
-
-    # Preserve provider/model identity; do not collapse different routes or aliases.
-    seen = set()
-    unique = []
-    for item in selected:
-        identity = (item["provider"], item["model"])
-        if identity not in seen:
-            seen.add(identity)
-            unique.append(item)
-    return unique, {
-        "openrouter_catalogue_count": len(openrouter_models),
-        "cantrustai_catalogue_count": len(cantrustai_models),
-        "cantrustai_catalogue_status": catalogue_status,
-        "selected_count": len(unique),
-        "openrouter_provider_counts": counts,
-        "cantrustai_configured_model_ids": list(configured_ids),
-        "cantrustai_available_model_ids": list(cantrustai_by_id),
-        "cantrustai_unavailable_configured_ids": [model_id for model_id in configured_ids if model_id not in available_cantrustai],
-        "selection_policy": "configured_allowlist_only; unconfigured catalogue models are not queried",
+    api_key = os.getenv("OPENROUTER_API_KEY")
+    if not api_key:
+        raise RuntimeError(
+            "OPENROUTER_API_KEY is missing. Add it as a GitHub Actions repository secret."
+        )
+    counts = config.get("openrouter_model_counts", DEFAULT_COUNTS)
+    if not isinstance(counts, dict) or not counts or not any(int(v) > 0 for v in counts.values()):
+        raise RuntimeError("Configure at least one positive [openrouter_model_counts] entry.")
+    url = OPENROUTER_BASE + "/models?output_modalities=" + urllib.parse.quote("text")
+    catalogue = model_data(request_json(url, api_key, timeout=45, retries=3))
+    selected = select_openrouter_models(catalogue, counts)
+    if not selected:
+        raise RuntimeError("OpenRouter model selection produced an empty pool.")
+    metadata = {
+        "provider": "openrouter",
+        "catalogue_count": len(catalogue),
+        "selected_count": len(selected),
+        "family_counts": {str(k): int(v) for k, v in counts.items()},
+        "selection_policy": "newest eligible text-output models by configured model-id family",
+        "model_pool": [item["model"] for item in selected],
     }
+    return selected, metadata
 
 
 def extract_json(text):
@@ -218,7 +172,6 @@ def dataset_payload():
     scans = pd.read_csv(root / "scans.csv")
     blanks = pd.read_csv(root / "blanks.csv")
     refs = pd.read_csv(root / "reference_panel.csv")
-
     wavelengths = sorted(float(x) for x in scans["wavelength_nm"].unique())
 
     def vectors(frame, group_columns, value_column="absorbance"):
@@ -247,26 +200,23 @@ def dataset_payload():
         "reference_panel": vectors(refs, ["species", "reference_role"]),
     }
 
-def call_model(item, prompt, max_tokens):
-    if item["provider"] == "openrouter":
-        key = os.environ["OPENROUTER_API_KEY"]
-        base = OPENROUTER_BASE
-    else:
-        key = os.environ["CANTRUSTAI_API_KEY"]
-        base = CANTRUSTAI_BASE
 
+def call_model(item, prompt, max_tokens):
     body = {
         "model": item["model"],
         "temperature": 0,
         "max_tokens": int(max_tokens),
         "messages": [{"role": "user", "content": prompt}],
+        "usage": {"include": True},
     }
     response = request_json(
-        base + "/chat/completions", key, method="POST", body=body, timeout=90, retries=2
+        OPENROUTER_BASE + "/chat/completions",
+        os.environ["OPENROUTER_API_KEY"],
+        method="POST", body=body, timeout=120, retries=3,
     )
     choices = response.get("choices") or []
     if not choices:
-        raise RuntimeError("Chat completion response contained no choices.")
+        raise RuntimeError("OpenRouter chat completion returned no choices.")
     content = (choices[0].get("message") or {}).get("content")
     if isinstance(content, list):
         content = "\n".join(
@@ -274,68 +224,62 @@ def call_model(item, prompt, max_tokens):
         )
     if not isinstance(content, str) or not content.strip():
         raise RuntimeError("Model returned empty or unsupported message content.")
-    return content
+    return content, response.get("usage") or {}, response.get("model"), response.get("id")
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--list-models", action="store_true",
-                        help="Discover and print selected models without running inference.")
+    parser.add_argument(
+        "--list-models", action="store_true",
+        help="Discover and print the selected OpenRouter pool without inference.",
+    )
     args = parser.parse_args()
-
     models, catalogue = discover_models()
     if args.list_models:
         output = {"catalogue": catalogue, "models": models}
-        Path("model_catalog.json").write_text(
-            json.dumps(output, indent=2), encoding="utf-8"
-        )
+        Path("model_catalog.json").write_text(json.dumps(output, indent=2), encoding="utf-8")
         print(json.dumps(output, indent=2))
         return
 
     payload = dataset_payload()
     instruction = Path("instruction.md").read_text(encoding="utf-8")
-    prompt = (
-        instruction
-        + "\n\nDATA (JSON):\n"
-        + json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
+    prompt = instruction + "\n\nDATA (JSON):\n" + json.dumps(
+        payload, separators=(",", ":"), ensure_ascii=False
     )
-    config = load_config()
-    max_tokens = int(config.get("max_output_tokens_per_model", 1000))
-    candidates, errors = [], []
-
+    max_tokens = int(load_config().get("max_output_tokens_per_model", 1200))
+    candidates, errors, usage_records = [], [], []
     for index, item in enumerate(models, start=1):
-        label = item["provider"] + ":" + item["model"]
-        print(f"[{index}/{len(models)}] Querying {label}", flush=True)
+        label = "openrouter:" + item["model"]
+        print("[%s/%s] Querying %s" % (index, len(models), label), flush=True)
         try:
-            answer = extract_json(call_model(item, prompt, max_tokens))
+            raw, usage, served_model, request_id = call_model(item, prompt, max_tokens)
+            answer = extract_json(raw)
             answer["model"] = label
-            answer["provider"] = item["provider"]
+            answer["provider"] = "openrouter"
             answer["model_id"] = item["model"]
             candidates.append(answer)
+            usage_records.append({
+                "model": item["model"], "served_model": served_model,
+                "request_id": request_id, "usage": usage,
+            })
         except Exception as exc:
             errors.append({"model": label, "error": str(exc)[:600]})
-            print(f"FAILED {label}: {str(exc)[:300]}", flush=True)
-        if item["provider"] == "cantrustai":
-            # CanTrustAI's documented free-plan ceiling is 30 requests/minute.
-            time.sleep(2.1)
+            print("FAILED %s: %s" % (label, str(exc)[:300]), flush=True)
 
     result = {
         "candidates": candidates,
         "provider_errors": errors,
-        "evaluation_mode": "two-provider-independent-models",
+        "evaluation_mode": "openrouter_only",
         "expected_model_count": len(models),
         "successful_model_count": len(candidates),
         "catalogue": catalogue,
         "selected_models": models,
+        "usage_records": usage_records,
     }
-    Path("result.json").write_text(
-        json.dumps(result, indent=2), encoding="utf-8"
-    )
-    print(
-        f"Wrote {len(candidates)}/{len(models)} model candidates; "
-        f"errors={len(errors)}.",
-        flush=True,
-    )
+    Path("result.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+    print("Wrote %s/%s model candidates; errors=%s." % (
+        len(candidates), len(models), len(errors)
+    ), flush=True)
     if errors or len(candidates) != len(models):
         print(
             "Evaluation is incomplete. The gate will not score a partial model pool.",
