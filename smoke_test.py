@@ -89,7 +89,7 @@ def one_request(item):
             "error": safe_error(exc)}
 
 def main():
-    for name in ("OPENROUTER_API_KEY", "FREEMODEL_API_KEY"):
+    for name in ("BANSOS_API_KEY",):
         if not os.getenv(name):
             raise SystemExit("Missing required GitHub Actions secret: " + name)
     models, catalogue = discover_models()
