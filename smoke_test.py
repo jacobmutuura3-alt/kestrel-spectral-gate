@@ -3,7 +3,7 @@
 import json, os, time, urllib.error, urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
-from solver_agent import discover_models, OPENROUTER_BASE, BANSOS_BASE
+from solver_agent import discover_models, OPENROUTER_BASE, CANTRUSTAI_BASE
 
 PROMPT = "Reply with exactly this text and nothing else: KESTREL_ROUTE_OK"
 MAX_TOKENS = 96
@@ -11,7 +11,7 @@ TIMEOUT_SECONDS = 75
 
 def safe_error(value):
     text = str(value)
-    for name in ("OPENROUTER_API_KEY", "BANSOS_API_KEY"):
+    for name in ("OPENROUTER_API_KEY", "CANTRUSTAI_API_KEY"):
         secret = os.getenv(name)
         if secret:
             text = text.replace(secret, "[REDACTED]")
@@ -37,7 +37,7 @@ def one_request(item):
         base, key = OPENROUTER_BASE, os.environ["OPENROUTER_API_KEY"]
         extra = {"usage": {"include": True}}
     else:
-        base, key = BANSOS_BASE, os.environ["BANSOS_API_KEY"]
+        base, key = CANTRUSTAI_BASE, os.environ["CANTRUSTAI_API_KEY"]
         extra = {}
     body = {"model": item["model"], "messages": [{"role": "user", "content": PROMPT}],
             "temperature": 0, "max_tokens": MAX_TOKENS, **extra}
@@ -89,7 +89,7 @@ def one_request(item):
             "error": safe_error(exc)}
 
 def main():
-    for name in ("BANSOS_API_KEY",):
+    for name in ("CANTRUSTAI_API_KEY",):
         if not os.getenv(name):
             raise SystemExit("Missing required GitHub Actions secret: " + name)
     models, catalogue = discover_models()
@@ -100,7 +100,7 @@ def main():
         row = one_request(item)
         results.append(row)
         print(f"  {row['status']} | HTTP {row['http_status']} | {row['latency_ms']} ms | tokens={row['total_tokens']} | estimated USD={row['estimated_list_cost_usd']}", flush=True)
-        if item["provider"] == "bansos":
+        if item["provider"] == "cantrustai":
             time.sleep(2.1)
     passed = sum(r["status"] == "PASS" for r in results)
     estimated = sum(r["estimated_list_cost_usd"] or 0 for r in results)
@@ -111,7 +111,7 @@ def main():
         "summary": {"configured_routes": len(results), "passed": passed, "failed": len(results)-passed,
             "total_estimated_list_cost_usd": round(estimated, 12),
             "openrouter_reported_actual_cost_usd": round(actual, 12),
-            "bansos_actual_plan_token_cost": "Check BG Bot Dashboard > Usage; raw response token counts do not necessarily expose billed plan-token multipliers."},
+            "cantrustai_actual_billing_note": "Check CanTrustAI Dashboard > Usage; raw response token counts do not necessarily expose billed plan-token multipliers."},
         "results": results}
     Path("smoke_test_report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     lines = ["# Project Kestrel — Provider Inference Smoke Test", "",
@@ -119,7 +119,7 @@ def main():
         f"- Passed: {passed}", f"- Failed: {len(results)-passed}", f"- Prompt: {PROMPT}",
         f"- Maximum output tokens: {MAX_TOKENS}", f"- Estimated list-price cost (where available): ${estimated:.8f}",
         f"- OpenRouter reported actual cost: ${actual:.8f}",
-        "- BG Bot billed plan tokens: consult its Usage dashboard.", "",
+        "- CanTrustAI billed plan tokens: consult its Usage dashboard.", "",
         "| Provider | Model | Status | HTTP | Latency ms | Input tokens | Output tokens | Estimated USD |",
         "|---|---|---:|---:|---:|---:|---:|---:|"]
     for r in results:
