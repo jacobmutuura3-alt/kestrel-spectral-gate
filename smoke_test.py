@@ -29,6 +29,9 @@ def one_request(item):
         "messages": [{"role": "user", "content": PROMPT}],
         "temperature": 0,
         "max_tokens": MAX_TOKENS,
+        # Disable hidden reasoning for this tiny transport check so the 64-token
+        # budget is available for a visible answer rather than reasoning alone.
+        "reasoning_effort": "none",
     }
     req = urllib.request.Request(
         NVIDIA_BASE + "/chat/completions",
