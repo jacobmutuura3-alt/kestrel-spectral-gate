@@ -135,7 +135,7 @@ def main():
         "",
         "- Task: spectral-fingerprint-reconcile",
         f"- Rounds: {rounds}",
-        f"- Model pool: {openrouter_count} OpenRouter routes + {freemodel_count} BG Bot routes ({model_count} total)",
+        f"- Model pool: {openrouter_count} OpenRouter routes + {bansos_count} BG Bot routes ({model_count} total)",
         f"- Total independent evaluations expected: {rounds * model_count}",
         f"- Target: 0.0 < average score <= {target:.2f}",
         f"- Noise level: {args.noise_level}",
