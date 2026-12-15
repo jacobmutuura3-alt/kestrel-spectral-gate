@@ -1,4 +1,4 @@
-name: Project Kestrel Two-Provider Difficulty Gate
+name: Project Kestrel OpenRouter Difficulty Gate
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "catalogue checks model lists only; smoke_test sends one tiny prompt per route; evaluate runs all five rounds."
+        description: "catalogue validates model discovery only; smoke_test sends one tiny prompt per model; evaluate runs all five rounds."
         required: true
         type: choice
         default: catalogue
@@ -21,10 +21,9 @@ permissions:
 jobs:
   difficulty-gate:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-      CANTRUSTAI_API_KEY: ${{ secrets.CANTRUSTAI_API_KEY }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -35,7 +34,7 @@ jobs:
           cache: pip
       - name: Install dependencies
         run: python -m pip install --upgrade pip && pip install -r requirements.txt
-      - name: Discover and validate provider model catalogues
+      - name: Discover and validate OpenRouter model catalogue
         if: github.event_name == 'push' || inputs.mode == 'catalogue'
         run: python solver_agent.py --list-models
       - name: Run one-prompt-per-model inference smoke test
@@ -48,7 +47,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: kestrel-two-provider-results
+          name: kestrel-openrouter-results
           path: |
             model_catalog.json
             smoke_test_report.json
