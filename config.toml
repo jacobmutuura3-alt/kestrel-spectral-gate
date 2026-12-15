@@ -2,14 +2,18 @@ target_max_score = 0.6
 num_rounds = 5
 max_output_tokens_per_model = 1200
 
-# NVIDIA hosted free-tier models; both selected endpoints returned HTTP 400
-# only because the initial client sent the unsupported OpenRouter "usage" field.
+# Keep the confirmed Nemotron route and probe four chat-capable alternatives.
 nvidia_model_allowlist = [
   "nvidia/nemotron-3.5-lightning-30b-a3b",
-  "z-ai/glm-5.3-flash",
+  "qwen/qwen4-35b-a3b",
+  "minimaxai/minimax-m3.1-flash",
+  "stepfun-ai/step-5-preview",
+  "thinkingmachines/inkling-2-mini",
 ]
 
 [nvidia_model_counts]
 "nvidia/" = 1
-"z-ai/" = 1
-"google/" = 0
+"qwen/" = 1
+"minimaxai/" = 1
+"stepfun-ai/" = 1
+"thinkingmachines/" = 1
