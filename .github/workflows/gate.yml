@@ -24,7 +24,7 @@ jobs:
     timeout-minutes: 60
     env:
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-      BANSOS_API_KEY: ${{ secrets.BANSOS_API_KEY }}
+      CANTRUSTAI_API_KEY: ${{ secrets.CANTRUSTAI_API_KEY }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
