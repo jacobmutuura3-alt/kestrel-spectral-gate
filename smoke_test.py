@@ -37,7 +37,7 @@ def one_request(item):
         base, key = OPENROUTER_BASE, os.environ["OPENROUTER_API_KEY"]
         extra = {"usage": {"include": True}}
     else:
-        base, key = FREEMODEL_BASE, os.environ["FREEMODEL_API_KEY"]
+        base, key = BANSOS_BASE, os.environ["BANSOS_API_KEY"]
         extra = {}
     body = {"model": item["model"], "messages": [{"role": "user", "content": PROMPT}],
             "temperature": 0, "max_tokens": MAX_TOKENS, **extra}
@@ -111,7 +111,7 @@ def main():
         "summary": {"configured_routes": len(results), "passed": passed, "failed": len(results)-passed,
             "total_estimated_list_cost_usd": round(estimated, 12),
             "openrouter_reported_actual_cost_usd": round(actual, 12),
-            "freemodel_actual_plan_token_cost": "Check BG Bot Dashboard > Usage; raw response token counts do not necessarily expose billed plan-token multipliers."},
+            "bansos_actual_plan_token_cost": "Check BG Bot Dashboard > Usage; raw response token counts do not necessarily expose billed plan-token multipliers."},
         "results": results}
     Path("smoke_test_report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     lines = ["# Project Kestrel — Provider Inference Smoke Test", "",
@@ -119,7 +119,7 @@ def main():
         f"- Passed: {passed}", f"- Failed: {len(results)-passed}", f"- Prompt: {PROMPT}",
         f"- Maximum output tokens: {MAX_TOKENS}", f"- Estimated list-price cost (where available): ${estimated:.8f}",
         f"- OpenRouter reported actual cost: ${actual:.8f}",
-        "- FreeModel billed plan tokens: consult its Usage dashboard.", "",
+        "- BG Bot billed plan tokens: consult its Usage dashboard.", "",
         "| Provider | Model | Status | HTTP | Latency ms | Input tokens | Output tokens | Estimated USD |",
         "|---|---|---:|---:|---:|---:|---:|---:|"]
     for r in results:
