@@ -136,15 +136,15 @@ def discover_models():
     selected = select_openrouter_models(openrouter_models, counts)
 
     bansos_config = config.get("bansos", {})
-    configured_ids = fm_config.get("model_ids", DEFAULT_BANSOS_MODELS)
+    configured_ids = bansos_config.get("model_ids", DEFAULT_BANSOS_MODELS)
     try:
         bansos_models = model_data(request_json(
             BANSOS_BASE + "/models", bansos_key, timeout=20, retries=2
         ))
         available_bansos = {str(item["id"]) for item in bansos_models}
         bansos_by_id = {str(item["id"]): item for item in bansos_models}
-        ordered_bansos_ids = [model_id for model_id in free_ids if model_id in available_fm]
-        missing_ids = [model_id for model_id in free_ids if model_id not in available_fm]
+        ordered_bansos_ids = [model_id for model_id in configured_ids if model_id in available_bansos]
+        missing_ids = [model_id for model_id in configured_ids if model_id not in available_bansos]
         if missing_ids:
             raise RuntimeError("BG Bot /v1/models did not advertise configured model IDs: " + ", ".join(missing_ids))
         catalogue_status = "live"
@@ -154,7 +154,7 @@ def discover_models():
         bansos_models = []
         fm_by_id = {}
         available_fm = set()
-        ordered_fm_ids = list(free_ids)
+        ordered_fm_ids = list(configured_ids)
         catalogue_status = "fallback_after_catalogue_error: " + str(exc)[:240]
     for model_id in ordered_fm_ids:
         item = fm_by_id.get(model_id, {"id": model_id})
@@ -185,8 +185,8 @@ def discover_models():
         "selected_count": len(unique),
         "openrouter_provider_counts": counts,
         "bansos_configured_model_ids": list(free_ids),
-        "bansos_available_model_ids": list(fm_by_id),
-        "bansos_unavailable_configured_ids": [model_id for model_id in free_ids if model_id not in available_fm],
+        "bansos_available_model_ids": list(bansos_by_id),
+        "bansos_unavailable_configured_ids": [model_id for model_id in free_ids if model_id not in available_bansos],
         "selection_policy": "configured_allowlist_only; unconfigured catalogue models are not queried",
     }
 
