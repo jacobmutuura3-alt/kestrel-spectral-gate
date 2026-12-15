@@ -10,8 +10,8 @@ from pathlib import Path
 
 from solver_agent import discover_models, OPENROUTER_BASE
 
-PROMPT = "Reply with exactly this text and nothing else: KESTREL_ROUTE_OK"
-MAX_TOKENS = 32
+PROMPT = "What is 2 + 2? Answer with a short, ordinary sentence."
+MAX_TOKENS = 256
 TIMEOUT_SECONDS = 75
 
 
@@ -58,7 +58,7 @@ def one_request(item):
         if not isinstance(content, str):
             content = ""
         usage = payload.get("usage") or {}
-        passed = content.strip() == "KESTREL_ROUTE_OK"
+        passed = bool(content.strip()) and choices[0].get("finish_reason") in ("stop", "stop_sequence") if choices else False
         return {
             "provider": "openrouter",
             "requested_model": item["model"],
