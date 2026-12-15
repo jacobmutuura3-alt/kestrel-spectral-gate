@@ -21,7 +21,7 @@ permissions:
 jobs:
   difficulty-gate:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180
     env:
       NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
       KESTREL_TARGET_SPECIES: ${{ secrets.KESTREL_TARGET_SPECIES }}
@@ -41,9 +41,9 @@ jobs:
       - name: Run one-prompt-per-model NVIDIA inference smoke test
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'smoke_test'
         run: python smoke_test.py
-      - name: Run five-round independent model evaluation
+      - name: Automatically tune difficulty and build submission ZIP after PASS
         if: inputs.mode == 'evaluate'
-        run: python round_runner.py
+        run: python auto_gate.py
       - name: Upload NVIDIA catalogue and evaluation report
         if: always()
         uses: actions/upload-artifact@v4
@@ -57,5 +57,7 @@ jobs:
             result.json
             score_detail.json
             logs/verifier/reward.txt
+            auto_tuning_report.md
+            submission/spectral-fingerprint-reconcile.zip
           if-no-files-found: warn
           retention-days: 30
