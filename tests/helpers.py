@@ -36,7 +36,8 @@ def score_result(result_path="result.json", truth_path="data/.truth.json", rewar
                        "species_ok":species_ok,"evidence_ok":evidence_ok})
     average=sum(x["score"] for x in scored)/len(scored) if scored else 0.0
     manifest=json.loads(Path("data/manifest.json").read_text(encoding="utf-8"))
-    report={"score":round(average,4),"candidate_scores":scored,"expected_species":truth["species"],
+    # Do not put the expected answer in score_detail.json or workflow artifacts.
+    report={"score":round(average,4),"candidate_scores":scored,
             "candidate_count":len(candidates),"dataset_id":manifest["dataset_id"]}
     reward=Path(reward_path); reward.parent.mkdir(parents=True,exist_ok=True)
     reward.write_text(f"{average:.4f}\n",encoding="utf-8")
