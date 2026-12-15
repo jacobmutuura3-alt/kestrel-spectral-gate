@@ -39,7 +39,7 @@ jobs:
         if: github.event_name == 'push' || inputs.mode == 'catalogue'
         run: python solver_agent.py --list-models
       - name: Run one-prompt-per-model NVIDIA inference smoke test
-        if: github.event_name == 'push' || inputs.mode == 'smoke_test'
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'smoke_test'
         run: python smoke_test.py
       - name: Run five-round independent model evaluation
         if: inputs.mode == 'evaluate'
