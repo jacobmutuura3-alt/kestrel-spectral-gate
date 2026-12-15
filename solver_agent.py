@@ -18,7 +18,7 @@ try:
 except ModuleNotFoundError:
     import tomli as tomllib
 
-OPENROUTER_BASE = "https://openrouter.ai/api/v1"
+OPENROUTER_BASE = "https://api.xkiro.com/v1"
 DEFAULT_COUNTS = {"anthropic/": 4, "openai/": 5, "google/": 3, "x-ai/": 3}
 
 
@@ -148,10 +148,10 @@ def select_openrouter_models(models, counts, allowlist=None):
 
 def discover_models():
     config = load_config()
-    api_key = os.getenv("OPENROUTER_API_KEY")
+    api_key = os.getenv("XKIRO_API_KEY") or os.getenv("OPENROUTER_API_KEY")
     if not api_key:
         raise RuntimeError(
-            "OPENROUTER_API_KEY is missing. Add it as a GitHub Actions repository secret."
+            "Missing XKIRO_API_KEY (or legacy OPENROUTER_API_KEY) GitHub Actions secret."
         )
     counts = config.get("openrouter_model_counts", DEFAULT_COUNTS)
     if not isinstance(counts, dict) or not counts or not any(int(v) > 0 for v in counts.values()):
@@ -238,7 +238,7 @@ def call_model(item, prompt, max_tokens):
     }
     response = request_json(
         OPENROUTER_BASE + "/chat/completions",
-        os.environ["OPENROUTER_API_KEY"],
+        (os.getenv("XKIRO_API_KEY") or os.environ["OPENROUTER_API_KEY"]),
         method="POST", body=body, timeout=120, retries=3,
     )
     choices = response.get("choices") or []
