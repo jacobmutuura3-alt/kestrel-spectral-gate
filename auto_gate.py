@@ -41,7 +41,7 @@ def run_attempt(number: int, noise: float, drift: float):
     report_path = Path("results_log.md")
     report = report_path.read_text(encoding="utf-8") if report_path.exists() else ""
     status_match = re.search(r"^## Final result: (PASS|TOO EASY|UNSOLVABLE)\s*$", report, re.M)
-    score_match = re.search(r"Average score:\*\s*([0-9.]+)", report)
+    score_match = re.search(r"Average score:\*\*\s*([0-9.]+)", report)
     if status_match:
         status = status_match.group(1)
         average = float(score_match.group(1)) if score_match else None
