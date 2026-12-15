@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "catalogue validates model discovery only; smoke_test sends one tiny prompt per model; evaluate runs all five rounds."
+        description: "catalogue validates model discovery only; smoke_test sends one tiny prompt per model; evaluate automatically tunes until PASS or the safe attempt limit is reached and packages the task ZIP."
         required: true
         type: choice
         default: catalogue
