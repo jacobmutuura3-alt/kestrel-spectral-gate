@@ -262,7 +262,19 @@ def main():
     args = parser.parse_args()
     models, catalogue = discover_models()
     if args.list_models:
-        output = {"catalogue": catalogue, "models": models}
+        available = model_data(request_json(
+            NVIDIA_BASE + "/models", os.environ["NVIDIA_API_KEY"],
+            timeout=45, retries=3
+        ))
+        output = {
+            "catalogue": catalogue,
+            "models": models,
+            "available_models": [
+                {"id": str(item["id"]), "name": str(item.get("name") or item["id"]),
+                 "created": item.get("created")}
+                for item in available
+            ],
+        }
         Path("model_catalog.json").write_text(json.dumps(output, indent=2), encoding="utf-8")
         print(json.dumps(output, indent=2))
         return
