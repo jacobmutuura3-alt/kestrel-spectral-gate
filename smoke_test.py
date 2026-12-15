@@ -17,7 +17,7 @@ TIMEOUT_SECONDS = 75
 
 def safe_error(value):
     text = str(value)
-    secret = os.getenv("OPENROUTER_API_KEY")
+    secret = os.getenv("XKIRO_API_KEY") or os.getenv("OPENROUTER_API_KEY")
     if secret:
         text = text.replace(secret, "[REDACTED]")
     return text[:900]
@@ -35,7 +35,7 @@ def one_request(item):
         OPENROUTER_BASE + "/chat/completions",
         data=json.dumps(body).encode("utf-8"),
         headers={
-            "Authorization": "Bearer " + os.environ["OPENROUTER_API_KEY"],
+            "Authorization": "Bearer " + (os.getenv("XKIRO_API_KEY") or os.environ["OPENROUTER_API_KEY"]),
             "Content-Type": "application/json",
             "Accept": "application/json",
         },
@@ -102,8 +102,8 @@ def one_request(item):
 
 
 def main():
-    if not os.getenv("OPENROUTER_API_KEY"):
-        raise SystemExit("Missing required GitHub Actions secret: OPENROUTER_API_KEY")
+    if not (os.getenv("XKIRO_API_KEY") or os.getenv("OPENROUTER_API_KEY")):
+        raise SystemExit("Missing required GitHub Actions secret: XKIRO_API_KEY")
     models, catalogue = discover_models()
     results = []
     print("Starting one-call OpenRouter smoke test for %s model routes." % len(models), flush=True)
