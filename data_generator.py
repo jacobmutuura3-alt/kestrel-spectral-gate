@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate a synthetic spectral identity task with batch-varying quadratic artifacts."""
 from __future__ import annotations
-import argparse, json
+import argparse, json, os
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -9,7 +9,9 @@ import pandas as pd
 DEFAULT_NOISE_LEVEL = 0.23
 DEFAULT_DRIFT_FACTOR = 0.90
 WAVELENGTHS = np.arange(400.0, 701.0, 5.0)
-TARGET = "Arabidopsis thaliana"
+# The biological target is supplied at runtime from a private environment secret.
+# Never hard-code the answer in this public generator.
+TARGET = os.getenv("KESTREL_TARGET_SPECIES", "").strip()
 DECOY = "Decoy species (raw-artifact match)"
 
 def gaussian(x, mu, sigma):
@@ -33,9 +35,13 @@ def main():
     a = p.parse_args()
     if a.noise_level < 0 or a.drift_factor <= 0:
         p.error("noise-level must be non-negative and drift-factor must be positive")
+    refs = fingerprints()
+    if not TARGET:
+        p.error("KESTREL_TARGET_SPECIES is required; configure it as a private GitHub Actions secret.")
+    if TARGET not in refs:
+        p.error("KESTREL_TARGET_SPECIES must match one of the supported biological reference species.")
     rng = np.random.default_rng(a.seed)
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    refs = fingerprints()
     x = (WAVELENGTHS - 550.0) / 150.0
 
     # Batch-specific randomized polynomial artifact, with a cubic component.
