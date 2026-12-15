@@ -29,7 +29,6 @@ def one_request(item):
         "messages": [{"role": "user", "content": PROMPT}],
         "temperature": 0,
         "max_tokens": MAX_TOKENS,
-        "usage": {"include": True},
     }
     req = urllib.request.Request(
         NVIDIA_BASE + "/chat/completions",
@@ -82,7 +81,7 @@ def one_request(item):
     except urllib.error.HTTPError as exc:
         latency = round((time.perf_counter() - started) * 1000, 1)
         return {
-            "provider": "openrouter", "requested_model": item["model"],
+            "provider": "nvidia", "requested_model": item["model"],
             "served_model": None, "status": "FAIL_HTTP", "http_status": exc.code,
             "latency_ms": latency, "prompt_tokens": None, "completion_tokens": None,
             "total_tokens": None, "actual_cost_usd": None, "response_preview": None,
@@ -149,7 +148,7 @@ def main():
         "- Failed: %s" % (len(results) - passed),
         "- Prompt: " + PROMPT,
         "- Maximum output tokens: %s" % MAX_TOKENS,
-        "- NVIDIA reported actual cost: $%.8f" % report["summary"]["openrouter_reported_actual_cost_usd"],
+        "- NVIDIA reported actual cost: $%.8f" % report["summary"]["nvidia_reported_actual_cost_usd"],
         "",
         "| Provider | Model | Status | HTTP | Latency ms | Input tokens | Output tokens | Actual USD |",
         "|---|---|---:|---:|---:|---:|---:|---:|",
