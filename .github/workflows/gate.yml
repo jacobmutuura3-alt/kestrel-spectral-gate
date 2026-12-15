@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
-      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      XKIRO_API_KEY: ${{ secrets.XKIRO_API_KEY || secrets.OPENROUTER_API_KEY }}
       KESTREL_TARGET_SPECIES: ${{ secrets.KESTREL_TARGET_SPECIES }}
     steps:
       - name: Check out repository
