@@ -35,7 +35,7 @@ jobs:
           cache: pip
       - name: Install dependencies
         run: python -m pip install --upgrade pip && pip install -r requirements.txt
-      - name: Discover and validate NVIDIA NIM model catalogue
+      - name: Validate Python syntax\n        run: python -m compileall -q auto_gate.py round_runner.py solver_agent.py data_generator.py verifier.py\n      - name: Discover and validate NVIDIA NIM model catalogue
         if: github.event_name == 'push' || inputs.mode == 'catalogue'
         run: python solver_agent.py --list-models
       - name: Run one-prompt-per-model NVIDIA inference smoke test
