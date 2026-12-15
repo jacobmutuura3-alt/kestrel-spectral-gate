@@ -136,6 +136,7 @@ def main():
     print(f"Smoke test complete: {passed}/{len(results)} routes passed.", flush=True)
     if passed != len(results):
         print("Do not launch the full benchmark until failed routes are resolved or explicitly removed.", flush=True)
+        raise SystemExit(2)
 
 if __name__ == "__main__":
     main()
