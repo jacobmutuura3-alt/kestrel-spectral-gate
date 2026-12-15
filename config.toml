@@ -2,20 +2,18 @@ target_max_score = 0.6
 num_rounds = 5
 max_output_tokens_per_model = 1200
 
-# Only routes confirmed HTTP 200 in the latest smoke test.
-# Re-expand after credits are restored and additional routes pass.
+# Only routes confirmed HTTP 200 in the most recent smoke test.
+# Add routes back only after credits are restored and a fresh smoke test passes.
 openrouter_model_allowlist = [
   "anthropic/claude-haiku-5.5",
   "anthropic/claude-sonnet-5.5",
   "openai/gpt-6.2-sol-pro",
   "google/gemini-4-hydrogen",
   "x-ai/grok-4.7",
-  "x-ai/grok-4.6",
-  "x-ai/grok-4.5",
 ]
 
 [openrouter_model_counts]
 "anthropic/" = 2
 "openai/" = 1
 "google/" = 1
-"x-ai/" = 3
+"x-ai/" = 1
