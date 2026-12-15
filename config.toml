@@ -9,12 +9,17 @@ max_output_tokens_per_model = 1200
 "google/" = 0
 "x-ai/" = 0
 
-# BG Bot model IDs shown by the provider. The smoke test must verify that
-# the documented Bansos free-tier models are used; premium model IDs are not accepted by this key.
+# Exact ten model IDs shown in the user's BG Bot dashboard; live catalogue validation is required.
 [bansos]
 model_ids = [
-  "deepseek-v4-flash",
-  "glm-5.3-flash",
-  "qwen3.8-flash",
-  "qwen3.8-max",
+  "claude-fable-5.2",
+  "claude-opus-5.5",
+  "gpt-6.2-astra",
+  "gpt-6.2-sol",
+  "gemini-4-carbon",
+  "deepseek-v4.1-flash-1017",
+  "qwen4-max",
+  "glm-5.4",
+  "kimi-k3.1-pro",
+  "minimax-m4",
 ]
