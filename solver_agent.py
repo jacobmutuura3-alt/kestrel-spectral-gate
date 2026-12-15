@@ -233,6 +233,9 @@ def call_model(item, prompt, max_tokens):
         "model": item["model"],
         "temperature": 0,
         "max_tokens": int(max_tokens),
+        # Match the proven smoke-test request: keep hidden reasoning from
+        # consuming the visible-answer budget on reasoning-capable NIM routes.
+        "reasoning_effort": "none",
         "messages": [{"role": "user", "content": prompt}],
     }
     response = request_json(
