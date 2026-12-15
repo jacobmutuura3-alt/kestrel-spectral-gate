@@ -166,7 +166,7 @@ def discover_models():
         "catalogue_count": len(catalogue),
         "selected_count": len(selected),
         "family_counts": {str(k): int(v) for k, v in counts.items()},
-        "selection_policy": ("explicit smoke-tested OpenRouter allowlist" if config.get("openrouter_model_allowlist") else "newest eligible text-output models by configured model-id family"),
+        "selection_policy": ("configured NVIDIA free-tier allowlist" if config.get("nvidia_model_allowlist") else "newest eligible text-output models by configured model-id family"),
         "model_pool": [item["model"] for item in selected],
     }
     return selected, metadata
