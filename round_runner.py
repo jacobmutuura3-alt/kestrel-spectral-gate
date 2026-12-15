@@ -2,7 +2,6 @@
 """Execute five fresh-data rounds and enforce the Local Difficulty Gate."""
 from __future__ import annotations
 
-import argparse
 import json
 import os
 import subprocess
@@ -22,7 +21,6 @@ def run(command, env=None):
 
 
 def write_failure_report(round_number, rounds, error_code):
-    detail = {}
     result = {}
     if Path("result.json").exists():
         try:
@@ -32,29 +30,28 @@ def write_failure_report(round_number, rounds, error_code):
     errors = result.get("provider_errors", [])
     selected = result.get("selected_models", [])
     lines = [
-        "# Project Kestrel — Two-Provider Difficulty Gate",
-        "",
-        f"- Status: INCOMPLETE — round {round_number} of {rounds} did not complete.",
-        f"- Process exit code: {error_code}",
-        f"- Successful candidates: {result.get('successful_model_count', len(result.get('candidates', [])))}",
-        f"- Expected candidates: {result.get('expected_model_count', len(selected))}",
-        "",
-        "## Selected model pool",
-        "",
+        "# Project Kestrel — OpenRouter Difficulty Gate", "",
+        "- Status: INCOMPLETE — round %s of %s did not complete." % (round_number, rounds),
+        "- Process exit code: %s" % error_code,
+        "- Successful candidates: %s" % result.get(
+            "successful_model_count", len(result.get("candidates", []))
+        ),
+        "- Expected candidates: %s" % result.get("expected_model_count", len(selected)),
+        "", "## Selected OpenRouter model pool", "",
     ]
     for item in selected:
-        lines.append(f"- {item.get('provider')}: {item.get('model')}")
-    lines += ["", "## Provider/model errors", ""]
+        lines.append("- openrouter: " + item.get("model", "unknown"))
+    lines += ["", "## OpenRouter model errors", ""]
     if errors:
         for item in errors:
-            lines.append(f"- **{item.get('model', 'unknown')}**: {item.get('error', 'unknown error')}")
+            lines.append("- **%s**: %s" % (
+                item.get("model", "unknown"), item.get("error", "unknown error")
+            ))
     else:
-        lines.append("- No structured provider errors were recorded. Inspect the preceding workflow log.")
+        lines.append("- No structured model errors were recorded. Inspect the preceding workflow log.")
     lines += [
-        "",
-        "## Gate decision",
-        "",
-        "The evaluation was not scored because the complete configured model pool did not return valid answers.",
+        "", "## Gate decision", "",
+        "The evaluation was not scored because every selected OpenRouter model must return a valid answer.",
         "A partial model pool is never averaged, preventing missing models from biasing the difficulty score.",
     ]
     Path("results_log.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -66,6 +63,7 @@ def main():
     target = float(config.get("target_max_score", 0.6))
     noise = float(os.getenv("NOISE_LEVEL", config.get("noise_level", DEFAULT_NOISE_LEVEL)))
     drift = float(os.getenv("DRIFT_FACTOR", config.get("drift_factor", DEFAULT_DRIFT_FACTOR)))
+    import argparse
     parser = argparse.ArgumentParser()
     parser.add_argument("--noise-level", type=float, default=noise)
     parser.add_argument("--drift-factor", type=float, default=drift)
@@ -73,38 +71,37 @@ def main():
 
     entries, scores = [], []
     model_pool = None
-    for n in range(1, rounds + 1):
-        print(f"=== Round {n}/{rounds} ===", flush=True)
+    for number in range(1, rounds + 1):
+        print("=== Round %s/%s ===" % (number, rounds), flush=True)
         run([
             sys.executable, "data_generator.py",
             "--noise-level", str(args.noise_level),
             "--drift-factor", str(args.drift_factor),
-            "--seed", str(8100 + n),
+            "--seed", str(8100 + number),
         ])
         try:
             run([sys.executable, "solver_agent.py"])
         except subprocess.CalledProcessError as exc:
-            write_failure_report(n, rounds, exc.returncode)
+            write_failure_report(number, rounds, exc.returncode)
             print(
-                f"INCOMPLETE: round {n} did not receive valid answers from every configured model.",
+                "INCOMPLETE: round %s did not receive valid answers from every selected model." % number,
                 file=sys.stderr,
             )
             sys.exit(2)
 
         result = json.loads(Path("result.json").read_text(encoding="utf-8"))
         current_pool = [
-            f"{item.get('provider', 'unknown')}:{item.get('model', 'unknown')}"
+            "openrouter:" + item.get("model", "unknown")
             for item in result.get("selected_models", [])
         ]
         if model_pool is None:
             model_pool = current_pool
         elif current_pool != model_pool:
             raise RuntimeError(
-                "The discovered model pool changed between rounds; refusing to compare "
-                "scores from different model sets."
+                "The OpenRouter model pool changed between rounds; refusing to compare scores."
             )
         if len(current_pool) != int(result.get("expected_model_count", -1)):
-            raise RuntimeError("Selected model count does not match the solver's expected model count.")
+            raise RuntimeError("Selected model count does not match the expected model count.")
         run([sys.executable, "verifier.py"])
         detail = json.loads(Path("score_detail.json").read_text(encoding="utf-8"))
         score = float(detail["score"])
@@ -116,7 +113,7 @@ def main():
         else:
             reason = "Within target difficulty for this round."
         entries.append({
-            "round": n,
+            "round": number,
             "score": score,
             "reason": reason,
             "candidate_scores": detail["candidate_scores"],
@@ -127,48 +124,47 @@ def main():
     status = "PASS" if 0.0 < average <= target else (
         "UNSOLVABLE" if average == 0.0 else "TOO EASY"
     )
-    openrouter_count = sum(model.startswith("openrouter:") for model in (model_pool or []))
-    bansos_count = sum(model.startswith("bansos:") for model in (model_pool or []))
     model_count = len(model_pool or [])
     lines = [
-        "# Project Kestrel — Two-Provider Difficulty Gate",
-        "",
+        "# Project Kestrel — OpenRouter Difficulty Gate", "",
         "- Task: spectral-fingerprint-reconcile",
-        f"- Rounds: {rounds}",
-        f"- Model pool: {openrouter_count} OpenRouter routes + {bansos_count} BG Bot routes ({model_count} total)",
-        f"- Total independent evaluations expected: {rounds * model_count}",
-        f"- Target: 0.0 < average score <= {target:.2f}",
-        f"- Noise level: {args.noise_level}",
-        f"- Drift factor: {args.drift_factor}",
-        "",
-        "| Round | Score | Reason | Dataset |",
-        "|---:|---:|---|---|",
+        "- Rounds: %s" % rounds,
+        "- Model pool: %s OpenRouter models" % model_count,
+        "- Total independent evaluations expected: %s" % (rounds * model_count),
+        "- Target: 0.0 < average score <= %.2f" % target,
+        "- Noise level: %s" % args.noise_level,
+        "- Drift factor: %s" % args.drift_factor,
+        "", "| Round | Score | Reason | Dataset |", "|---:|---:|---|---|",
     ]
     for entry in entries:
-        lines.append(
-            f"| {entry['round']} | {entry['score']:.4f} | {entry['reason']} | {entry['dataset_id']} |"
-        )
-    lines += ["", f"## Final result: {status}", "", f"**Average score:** {average:.4f}", "",
-              "## Candidate-level detail", ""]
+        lines.append("| %s | %.4f | %s | %s |" % (
+            entry["round"], entry["score"], entry["reason"], entry["dataset_id"]
+        ))
+    lines += [
+        "", "## Final result: " + status, "",
+        "**Average score:** %.4f" % average, "",
+        "## Candidate-level detail", "",
+    ]
     for entry in entries:
-        lines.append(f"### Round {entry['round']}")
+        lines.append("### Round %s" % entry["round"])
         for candidate in entry["candidate_scores"]:
             lines.append(
-                f"- {candidate['model']}: {candidate['score']:.4f} "
-                f"(species={candidate['species_ok']}, evidence={candidate['evidence_ok']})"
+                "- %s: %.4f (species=%s, evidence=%s)" % (
+                    candidate["model"], candidate["score"],
+                    candidate["species_ok"], candidate["evidence_ok"]
+                )
             )
         lines.append("")
     lines += [
-        "## Interpretation",
-        "",
+        "## Interpretation", "",
         "- PASS: the mean score is greater than 0 and no more than the configured maximum.",
-        "- TOO EASY: increase noise_level and/or drift_factor in data_generator.py, then rerun.",
+        "- TOO EASY: increase noise_level and/or drift_factor, then rerun.",
         "- UNSOLVABLE: reduce noise_level and/or drift_factor, or inspect provider errors and task ambiguity.",
         "- INCOMPLETE: at least one selected model failed; no partial-pool score is accepted.",
-        "- The report counts the live selected model pool, not a hard-coded expected total.",
+        "- The report records the live selected OpenRouter model pool, not a hard-coded total.",
     ]
     Path("results_log.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"\n{status}: average score {average:.4f} across {rounds} rounds.")
+    print("\n%s: average score %.4f across %s rounds." % (status, average, rounds))
     if status != "PASS":
         sys.exit(1)
 
