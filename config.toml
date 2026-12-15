@@ -2,16 +2,9 @@ target_max_score = 0.6
 num_rounds = 5
 max_output_tokens_per_model = 1200
 
-# Routes that returned HTTP 200 in the latest smoke test only.
-# Re-add models only after credits are restored and a fresh smoke test passes.
-openrouter_model_allowlist = [
-  "anthropic/claude-haiku-5.5",
-  "google/gemini-4-hydrogen",
-  "x-ai/grok-4.7",
-]
-
+# xKiro live catalogue selection: one model from each provider family.
 [openrouter_model_counts]
-"anthropic/" = 1
-"openai/" = 0
+"anthropic/" = 0
+"openai/" = 1
 "google/" = 1
 "x-ai/" = 1
