@@ -13,7 +13,14 @@ max_output_tokens_per_model = 1200
 # each configured ID is actually exposed by its live /v1/models catalogue.
 [bansos]
 model_ids = [
+  "claude-fable-5.2",
+  "claude-opus-5.5",
   "gpt-6.2-astra",
+  "gpt-6.2-sol",
+  "gemini-4-carbon",
   "deepseek-v4.1-flash-1017",
   "qwen4-max",
+  "glm-5.4",
+  "kimi-k3.1-pro",
+  "minimax-m4",
 ]
