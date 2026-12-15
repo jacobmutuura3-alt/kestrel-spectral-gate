@@ -30,18 +30,18 @@ def write_failure_report(round_number, rounds, error_code):
     errors = result.get("provider_errors", [])
     selected = result.get("selected_models", [])
     lines = [
-        "# Project Kestrel — OpenRouter Difficulty Gate", "",
+        "# Project Kestrel — NVIDIA NIM Difficulty Gate", "",
         "- Status: INCOMPLETE — round %s of %s did not complete." % (round_number, rounds),
         "- Process exit code: %s" % error_code,
         "- Successful candidates: %s" % result.get(
             "successful_model_count", len(result.get("candidates", []))
         ),
         "- Expected candidates: %s" % result.get("expected_model_count", len(selected)),
-        "", "## Selected OpenRouter model pool", "",
+        "", "## Selected NVIDIA NIM model pool", "",
     ]
     for item in selected:
-        lines.append("- openrouter: " + item.get("model", "unknown"))
-    lines += ["", "## OpenRouter model errors", ""]
+        lines.append("- nvidia: " + item.get("model", "unknown"))
+    lines += ["", "## NVIDIA NIM model errors", ""]
     if errors:
         for item in errors:
             lines.append("- **%s**: %s" % (
@@ -51,7 +51,7 @@ def write_failure_report(round_number, rounds, error_code):
         lines.append("- No structured model errors were recorded. Inspect the preceding workflow log.")
     lines += [
         "", "## Gate decision", "",
-        "The evaluation was not scored because every selected OpenRouter model must return a valid answer.",
+        "The evaluation was not scored because every selected NVIDIA NIM model must return a valid answer.",
         "A partial model pool is never averaged, preventing missing models from biasing the difficulty score.",
     ]
     Path("results_log.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -91,14 +91,14 @@ def main():
 
         result = json.loads(Path("result.json").read_text(encoding="utf-8"))
         current_pool = [
-            "openrouter:" + item.get("model", "unknown")
+            "nvidia:" + item.get("model", "unknown")
             for item in result.get("selected_models", [])
         ]
         if model_pool is None:
             model_pool = current_pool
         elif current_pool != model_pool:
             raise RuntimeError(
-                "The OpenRouter model pool changed between rounds; refusing to compare scores."
+                "The NVIDIA NIM model pool changed between rounds; refusing to compare scores."
             )
         if len(current_pool) != int(result.get("expected_model_count", -1)):
             raise RuntimeError("Selected model count does not match the expected model count.")
@@ -126,10 +126,10 @@ def main():
     )
     model_count = len(model_pool or [])
     lines = [
-        "# Project Kestrel — OpenRouter Difficulty Gate", "",
+        "# Project Kestrel — NVIDIA NIM Difficulty Gate", "",
         "- Task: spectral-fingerprint-reconcile",
         "- Rounds: %s" % rounds,
-        "- Model pool: %s OpenRouter models" % model_count,
+        "- Model pool: %s NVIDIA NIM models" % model_count,
         "- Total independent evaluations expected: %s" % (rounds * model_count),
         "- Target: 0.0 < average score <= %.2f" % target,
         "- Noise level: %s" % args.noise_level,
@@ -161,7 +161,7 @@ def main():
         "- TOO EASY: increase noise_level and/or drift_factor, then rerun.",
         "- UNSOLVABLE: reduce noise_level and/or drift_factor, or inspect provider errors and task ambiguity.",
         "- INCOMPLETE: at least one selected model failed; no partial-pool score is accepted.",
-        "- The report records the live selected OpenRouter model pool, not a hard-coded total.",
+        "- The report records the live selected NVIDIA NIM model pool, not a hard-coded total.",
     ]
     Path("results_log.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n%s: average score %.4f across %s rounds." % (status, average, rounds))
