@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independently query configured models through OpenRouter and BG Bot (Bansos Gratis)."""
+"""Independently query configured models through OpenRouter and CanTrustAI."""
 from __future__ import annotations
 
 import argparse
@@ -18,18 +18,11 @@ except ModuleNotFoundError:
     import tomli as tomllib
 
 OPENROUTER_BASE = "https://openrouter.ai/api/v1"
-BANSOS_BASE = "https://bansos.gratis/v1"
-DEFAULT_BANSOS_MODELS = [
-    "claude-fable-5.2",
-    "claude-opus-5.5",
-    "gpt-6.2-astra",
-    "gpt-6.2-sol",
-    "gemini-4-carbon",
-    "deepseek-v4.1-flash-1017",
-    "qwen4-max",
-    "glm-5.4",
-    "kimi-k3.1-pro",
-    "minimax-m4",
+CANTRUSTAI_BASE = "https://api.cantrustai.xyz/v1"
+DEFAULT_CANTRUSTAI_MODELS = [
+    "cantrustai:deepseek-v4.1-flash",
+    "cantrustai:glm-5.3-flash",
+    "cantrustai:claude-haiku-5.5",
 ]
 PROVIDER_COUNTS = {
     "anthropic/": 4,
@@ -45,7 +38,7 @@ def load_config():
 
 def request_json(url, key, method="GET", body=None, timeout=90, retries=4):
     headers = {"Accept": "application/json"}
-    # BG Bot uses Bearer authentication for its sk- API credentials.
+    # CanTrustAI uses Bearer authentication for its sk- API credentials.
     headers["Authorization"] = "Bearer " + key
     data = None
     if body is not None:
@@ -135,9 +128,9 @@ def select_openrouter_models(models, counts):
 def discover_models():
     config = load_config()
     openrouter_key = os.getenv("OPENROUTER_API_KEY")
-    bansos_key = os.getenv("BANSOS_API_KEY")
-    if not bansos_key:
-        raise RuntimeError("BANSOS_API_KEY must be configured.")
+    cantrustai_key = os.getenv("CANTRUSTAI_API_KEY")
+    if not cantrustai_key:
+        raise RuntimeError("CANTRUSTAI_API_KEY must be configured.")
 
     openrouter_models = []
     selected = []
@@ -148,26 +141,26 @@ def discover_models():
         openrouter_models = model_data(request_json(OPENROUTER_BASE + "/models", openrouter_key))
         selected = select_openrouter_models(openrouter_models, counts)
 
-    bansos_config = config.get("bansos", {})
-    configured_ids = bansos_config.get("model_ids", DEFAULT_BANSOS_MODELS)
+    cantrustai_config = config.get("cantrustai", {})
+    configured_ids = cantrustai_config.get("model_ids", DEFAULT_CANTRUSTAI_MODELS)
     try:
-        bansos_models = model_data(request_json(
-            BANSOS_BASE + "/models", bansos_key, timeout=20, retries=2
+        cantrustai_models = model_data(request_json(
+            CANTRUSTAI_BASE + "/models", cantrustai_key, timeout=20, retries=2
         ))
-        available_bansos = {str(item["id"]) for item in bansos_models}
-        bansos_by_id = {str(item["id"]): item for item in bansos_models}
-        ordered_bansos_ids = [model_id for model_id in configured_ids if model_id in available_bansos]
-        missing_ids = [model_id for model_id in configured_ids if model_id not in available_bansos]
+        available_cantrustai = {str(item["id"]) for item in cantrustai_models}
+        cantrustai_by_id = {str(item["id"]): item for item in cantrustai_models}
+        ordered_cantrustai_ids = [model_id for model_id in configured_ids if model_id in available_cantrustai]
+        missing_ids = [model_id for model_id in configured_ids if model_id not in available_cantrustai]
         if missing_ids:
-            raise RuntimeError("BG Bot /v1/models did not advertise configured model IDs: " + ", ".join(missing_ids))
+            raise RuntimeError("CanTrustAI /v1/models did not advertise configured model IDs: " + ", ".join(missing_ids))
         catalogue_status = "live"
     except Exception as exc:
-        raise RuntimeError("BG Bot model catalogue validation failed: " + str(exc)) from exc
-    for model_id in ordered_bansos_ids:
-        item = bansos_by_id.get(model_id, {"id": model_id})
+        raise RuntimeError("CanTrustAI model catalogue validation failed: " + str(exc)) from exc
+    for model_id in ordered_cantrustai_ids:
+        item = cantrustai_by_id.get(model_id, {"id": model_id})
         pricing = item.get("pricing") or {}
         selected.append({
-            "provider": "bansos",
+            "provider": "cantrustai",
             "model": model_id,
             "display_name": str(item.get("name") or model_id),
             "context_length": item.get("context_window"),
@@ -187,13 +180,13 @@ def discover_models():
             unique.append(item)
     return unique, {
         "openrouter_catalogue_count": len(openrouter_models),
-        "bansos_catalogue_count": len(bansos_models),
-        "bansos_catalogue_status": catalogue_status,
+        "cantrustai_catalogue_count": len(cantrustai_models),
+        "cantrustai_catalogue_status": catalogue_status,
         "selected_count": len(unique),
         "openrouter_provider_counts": counts,
-        "bansos_configured_model_ids": list(configured_ids),
-        "bansos_available_model_ids": list(bansos_by_id),
-        "bansos_unavailable_configured_ids": [model_id for model_id in configured_ids if model_id not in available_bansos],
+        "cantrustai_configured_model_ids": list(configured_ids),
+        "cantrustai_available_model_ids": list(cantrustai_by_id),
+        "cantrustai_unavailable_configured_ids": [model_id for model_id in configured_ids if model_id not in available_cantrustai],
         "selection_policy": "configured_allowlist_only; unconfigured catalogue models are not queried",
     }
 
@@ -259,8 +252,8 @@ def call_model(item, prompt, max_tokens):
         key = os.environ["OPENROUTER_API_KEY"]
         base = OPENROUTER_BASE
     else:
-        key = os.environ["BANSOS_API_KEY"]
-        base = BANSOS_BASE
+        key = os.environ["CANTRUSTAI_API_KEY"]
+        base = CANTRUSTAI_BASE
 
     body = {
         "model": item["model"],
@@ -322,8 +315,8 @@ def main():
         except Exception as exc:
             errors.append({"model": label, "error": str(exc)[:600]})
             print(f"FAILED {label}: {str(exc)[:300]}", flush=True)
-        if item["provider"] == "bansos":
-            # BG Bot's documented free-plan ceiling is 30 requests/minute.
+        if item["provider"] == "cantrustai":
+            # CanTrustAI's documented free-plan ceiling is 30 requests/minute.
             time.sleep(2.1)
 
     result = {
