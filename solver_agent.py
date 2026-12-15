@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Discover and independently query the configured OpenRouter model pool."""
+"""Discover and independently query the configured NVIDIA NIM model pool."""
 from __future__ import annotations
 
 import argparse
@@ -18,7 +18,7 @@ try:
 except ModuleNotFoundError:
     import tomli as tomllib
 
-OPENROUTER_BASE = "https://api.xkiro.com/v1"
+NVIDIA_BASE = "https://integrate.api.nvidia.com/v1"
 DEFAULT_COUNTS = {"anthropic/": 4, "openai/": 5, "google/": 3, "x-ai/": 3}
 
 
@@ -133,7 +133,7 @@ def select_openrouter_models(models, counts, allowlist=None):
     for item in selected:
         pricing = item.get("pricing") or {}
         output.append({
-            "provider": "openrouter",
+            "provider": "nvidia",
             "model": str(item["id"]),
             "display_name": str(item.get("name") or item["id"]),
             "created": item.get("created"),
@@ -148,21 +148,21 @@ def select_openrouter_models(models, counts, allowlist=None):
 
 def discover_models():
     config = load_config()
-    api_key = os.getenv("XKIRO_API_KEY") or os.getenv("OPENROUTER_API_KEY")
+    api_key = os.getenv("NVIDIA_API_KEY")
     if not api_key:
         raise RuntimeError(
-            "Missing XKIRO_API_KEY (or legacy OPENROUTER_API_KEY) GitHub Actions secret."
+            "Missing NVIDIA_API_KEY GitHub Actions secret."
         )
-    counts = config.get("openrouter_model_counts", DEFAULT_COUNTS)
+    counts = config.get("nvidia_model_counts", DEFAULT_COUNTS)
     if not isinstance(counts, dict) or not counts or not any(int(v) > 0 for v in counts.values()):
         raise RuntimeError("Configure at least one positive [openrouter_model_counts] entry.")
-    url = OPENROUTER_BASE + "/models?output_modalities=" + urllib.parse.quote("text")
+    url = NVIDIA_BASE + "/models"
     catalogue = model_data(request_json(url, api_key, timeout=45, retries=3))
-    selected = select_openrouter_models(catalogue, counts, config.get("openrouter_model_allowlist"))
+    selected = select_openrouter_models(catalogue, counts, config.get("nvidia_model_allowlist"))
     if not selected:
         raise RuntimeError("OpenRouter model selection produced an empty pool.")
     metadata = {
-        "provider": "openrouter",
+        "provider": "nvidia",
         "catalogue_count": len(catalogue),
         "selected_count": len(selected),
         "family_counts": {str(k): int(v) for k, v in counts.items()},
@@ -237,8 +237,8 @@ def call_model(item, prompt, max_tokens):
         "usage": {"include": True},
     }
     response = request_json(
-        OPENROUTER_BASE + "/chat/completions",
-        (os.getenv("XKIRO_API_KEY") or os.environ["OPENROUTER_API_KEY"]),
+        NVIDIA_BASE + "/chat/completions",
+        os.environ["NVIDIA_API_KEY"],
         method="POST", body=body, timeout=120, retries=3,
     )
     choices = response.get("choices") or []
@@ -276,7 +276,7 @@ def main():
     max_tokens = int(load_config().get("max_output_tokens_per_model", 1200))
     candidates, errors, usage_records = [], [], []
     for index, item in enumerate(models, start=1):
-        label = "openrouter:" + item["model"]
+        label = "nvidia:" + item["model"]
         print("[%s/%s] Querying %s" % (index, len(models), label), flush=True)
         try:
             raw, usage, served_model, request_id = call_model(item, prompt, max_tokens)
@@ -296,7 +296,7 @@ def main():
     result = {
         "candidates": candidates,
         "provider_errors": errors,
-        "evaluation_mode": "openrouter_only",
+        "evaluation_mode": "nvidia_only",
         "expected_model_count": len(models),
         "successful_model_count": len(candidates),
         "catalogue": catalogue,
