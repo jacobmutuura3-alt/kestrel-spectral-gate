@@ -1,6 +1,8 @@
 name: Project Kestrel Two-Provider Difficulty Gate
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       mode:
@@ -34,7 +36,7 @@ jobs:
       - name: Install dependencies
         run: python -m pip install --upgrade pip && pip install -r requirements.txt
       - name: Discover and validate provider model catalogues
-        if: inputs.mode == 'catalogue'
+        if: github.event_name == 'push' || inputs.mode == 'catalogue'
         run: python solver_agent.py --list-models
       - name: Run one-prompt-per-model inference smoke test
         if: inputs.mode == 'smoke_test'
