@@ -2,10 +2,24 @@ target_max_score = 0.6
 num_rounds = 5
 max_output_tokens_per_model = 1200
 
-# Newest eligible text-output chat models by model-id family.
-# Total pool: 15 routes; the pool must remain constant across all rounds.
+# Fixed, smoke-tested OpenRouter pool. Failed routes are excluded until credits
+# are restored and each route passes a fresh smoke test.
+openrouter_model_allowlist = [
+  "anthropic/claude-haiku-5.5",
+  "anthropic/claude-sonnet-5.5",
+  "anthropic/claude-opus-5.5",
+  "openai/gpt-6.2-sol-pro",
+  "openai/gpt-6.2-sol",
+  "google/gemini-4-neon",
+  "google/gemini-4-hydrogen",
+  "google/gemini-4-carbon",
+  "x-ai/grok-4.7",
+  "x-ai/grok-4.6",
+  "x-ai/grok-4.5",
+]
+
 [openrouter_model_counts]
-"anthropic/" = 4
-"openai/" = 5
+"anthropic/" = 3
+"openai/" = 2
 "google/" = 3
 "x-ai/" = 3
