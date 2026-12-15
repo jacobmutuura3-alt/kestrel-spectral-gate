@@ -234,7 +234,6 @@ def call_model(item, prompt, max_tokens):
         "temperature": 0,
         "max_tokens": int(max_tokens),
         "messages": [{"role": "user", "content": prompt}],
-        "usage": {"include": True},
     }
     response = request_json(
         NVIDIA_BASE + "/chat/completions",
