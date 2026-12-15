@@ -9,17 +9,11 @@ max_output_tokens_per_model = 1200
 "google/" = 0
 "x-ai/" = 0
 
-# Exact ten model IDs shown in the user's BG Bot dashboard; live catalogue validation is required.
-[bansos]
+# Provisional CanTrustAI model IDs from the previously configured gateway integration.
+# The catalogue check must confirm these exact IDs before any inference.
+[cantrustai]
 model_ids = [
-  "claude-fable-5.2",
-  "claude-opus-5.5",
-  "gpt-6.2-astra",
-  "gpt-6.2-sol",
-  "gemini-4-carbon",
-  "deepseek-v4.1-flash-1017",
-  "qwen4-max",
-  "glm-5.4",
-  "kimi-k3.1-pro",
-  "minimax-m4",
+  "cantrustai:deepseek-v4.1-flash",
+  "cantrustai:glm-5.3-flash",
+  "cantrustai:claude-haiku-5.5",
 ]
