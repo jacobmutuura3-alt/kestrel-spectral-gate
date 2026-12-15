@@ -1,0 +1,30 @@
+{
+  "must_pass": [
+    {
+      "id": "species_identity",
+      "description": "Identify the biological sample as the correct full binomial species name.",
+      "field": "species",
+      "operator": "equals",
+      "value": "Arabidopsis thaliana",
+      "blocking": true
+    },
+    {
+      "id": "evidence_quality",
+      "description": "Provide evidence grounded in the spectra and explain blank normalization and residual baseline handling.",
+      "field": "evidence",
+      "operator": "contains_any_groups",
+      "groups": [
+        ["blank", "blanks"],
+        ["correct", "normaliz", "normalis", "subtract", "compensat"],
+        ["polynomial", "baseline", "drift"]
+      ],
+      "blocking": true
+    }
+  ],
+  "must_have": ["species", "evidence", "blank_normalization_ratio"],
+  "scoring": {
+    "species_identity": 0.6,
+    "evidence_quality": 0.4,
+    "invalid_or_missing_required_fields": 0.0
+  }
+}
