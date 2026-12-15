@@ -18,12 +18,12 @@ except ModuleNotFoundError:
     import tomli as tomllib
 
 OPENROUTER_BASE = "https://openrouter.ai/api/v1"
-BANSOS_BASE = "https://bansos.gratis/v1"
+BANSOS_BASE = "https://ai.geraikita.com/v1/claude"
 DEFAULT_BANSOS_MODELS = [
-    "gpt-6.2-astra",
-    "gpt-6.2-sol",
-    "deepseek-v4.1-flash-1017",
-    "qwen4-max",
+    "deepseek-v4-flash",
+    "glm-5.3-flash",
+    "qwen3.8-flash",
+    "qwen3.8-max",
 ]
 PROVIDER_COUNTS = {
     "anthropic/": 4,
@@ -185,7 +185,7 @@ def discover_models():
         "openrouter_provider_counts": counts,
         "bansos_configured_model_ids": list(configured_ids),
         "bansos_available_model_ids": list(bansos_by_id),
-        "bansos_unavailable_configured_ids": [model_id for model_id in free_ids if model_id not in available_bansos],
+        "bansos_unavailable_configured_ids": [model_id for model_id in configured_ids if model_id not in available_bansos],
         "selection_policy": "configured_allowlist_only; unconfigured catalogue models are not queried",
     }
 
