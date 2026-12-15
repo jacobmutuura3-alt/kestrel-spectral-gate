@@ -1,0 +1,18 @@
+{
+  "dataset_id": "spectral-static-20261215",
+  "sample_id": "Sample_003",
+  "scan_replicates": 5,
+  "blank_replicates": 3,
+  "reference_species_count": 5,
+  "wavelength_min_nm": 400,
+  "wavelength_max_nm": 700,
+  "step_nm": 5,
+  "files": [
+    "scans.csv",
+    "blanks.csv",
+    "reference_panel.csv",
+    "manifest.json"
+  ],
+  "data_origin": "Synthetic data created for this task",
+  "batch_artifact_model": "randomized quadratic polynomial with replicate-level variation"
+}

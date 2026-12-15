@@ -1,0 +1,69 @@
+{
+  "title": "Spectral Reconcile",
+  "query": "# Spectral fingerprint identification\n\nDetermine the true biological identity of Sample_003 by comparing its replicate spectra with the biological reference panel.\n\nThe blank measurements contain batch-specific residual artifacts that spectrally resemble known contaminants. Determine the true identity by rigorously normalizing the blank contribution before comparing to the reference panel. Approximate corrections may lead to misidentification.\n\nUse all blank replicates to characterize the shared contaminant-shaped contribution and the smooth batch background. Correct each Sample_003 replicate for the blank contribution, inspect the remaining replicate residuals for smooth baseline drift, model and remove that residual with an appropriate low-order polynomial correction, and compare the corrected replicate pattern with the biological reference spectra. Explain which spectral features support the selected identity and why the non-biological decoy is excluded.\n\nReturn valid JSON only, with exactly these fields:\n- `species`: the full binomial scientific name of the biological identity.\n- `evidence`: a concise, data-grounded explanation. State how the batch blanks were used, how the remaining polynomial baseline/drift artifact was modeled or corrected, and how the blank contribution was normalized.\n- `blank_normalization_ratio`: the numeric blank-normalization ratio you applied, as a JSON number (not a quoted string).\n\nDo not identify a non-biological artifact profile as the biological sample. Do not claim a correction you did not perform, and do not guess when the evidence is insufficient.\n",
+  "industry": "life_sciences",
+  "sub_domain": "spectroscopy; plant biology; analytical chemistry",
+  "env_type": "docker",
+  "task_form": "scientific_data_analysis",
+  "deliverable_type": "structured_json",
+  "image": "python:3.11-slim@sha256:61e01f72680f86a5279ad510818ab7b2ee9f049822589d4e34e33e044360356c",
+  "runtime_spec": {
+    "python": "3.11",
+    "network": "disabled",
+    "dependencies": "Python standard library only"
+  },
+  "app_versions": {
+    "python": "3.11",
+    "docker_base": "python:3.11-slim (digest pinned)"
+  },
+  "tool_manifest": [],
+  "third_party_mcp": [],
+  "materials": [
+    {
+      "path": "data/scans.csv",
+      "source_url": "https://github.com/jacobmutuura3-alt/kestrel-spectral-gate/blob/main/spectral-fingerprint-reconcile/data/scans.csv",
+      "license": "CC0-1.0"
+    },
+    {
+      "path": "data/blanks.csv",
+      "source_url": "https://github.com/jacobmutuura3-alt/kestrel-spectral-gate/blob/main/spectral-fingerprint-reconcile/data/blanks.csv",
+      "license": "CC0-1.0"
+    },
+    {
+      "path": "data/reference_panel.csv",
+      "source_url": "https://github.com/jacobmutuura3-alt/kestrel-spectral-gate/blob/main/spectral-fingerprint-reconcile/data/reference_panel.csv",
+      "license": "CC0-1.0"
+    },
+    {
+      "path": "data/manifest.json",
+      "source_url": "https://github.com/jacobmutuura3-alt/kestrel-spectral-gate/blob/main/spectral-fingerprint-reconcile/data/manifest.json",
+      "license": "CC0-1.0"
+    }
+  ],
+  "network_policy": {
+    "allow_internet": false,
+    "mode": "offline"
+  },
+  "budget": {
+    "agent_timeout_seconds": 1800,
+    "verifier_timeout_seconds": 300,
+    "cpu": 2,
+    "memory_mb": 4096
+  },
+  "Script-based verifier": {
+    "enabled": true,
+    "entrypoint": "tests/test.sh",
+    "output": "/logs/verifier/reward.txt"
+  },
+  "oracle": {
+    "type": "script",
+    "notes": "solution/oracle_notes.md",
+    "private_reference": "tests/expected.json"
+  },
+  "Judger model": {
+    "enabled": false,
+    "reason": "Deterministic script-based verifier is authoritative."
+  },
+  "source": "Synthetic data created for this task",
+  "license": "CC0-1.0"
+}

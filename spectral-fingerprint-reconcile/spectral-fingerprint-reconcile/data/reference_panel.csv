@@ -1,0 +1,306 @@
+species,wavelength_nm,absorbance,reference_role
+Arabidopsis thaliana,400,0.18659360,biological_reference
+Arabidopsis thaliana,405,0.19134366,biological_reference
+Arabidopsis thaliana,410,0.19853525,biological_reference
+Arabidopsis thaliana,415,0.20876640,biological_reference
+Arabidopsis thaliana,420,0.22240920,biological_reference
+Arabidopsis thaliana,425,0.23940171,biological_reference
+Arabidopsis thaliana,430,0.25907375,biological_reference
+Arabidopsis thaliana,435,0.28008842,biological_reference
+Arabidopsis thaliana,440,0.30057071,biological_reference
+Arabidopsis thaliana,445,0.31844773,biological_reference
+Arabidopsis thaliana,450,0.33195264,biological_reference
+Arabidopsis thaliana,455,0.34017292,biological_reference
+Arabidopsis thaliana,460,0.34348555,biological_reference
+Arabidopsis thaliana,465,0.34373871,biological_reference
+Arabidopsis thaliana,470,0.34410801,biological_reference
+Arabidopsis thaliana,475,0.34864675,biological_reference
+Arabidopsis thaliana,480,0.36162835,biological_reference
+Arabidopsis thaliana,485,0.38681556,biological_reference
+Arabidopsis thaliana,490,0.42678372,biological_reference
+Arabidopsis thaliana,495,0.48239090,biological_reference
+Arabidopsis thaliana,500,0.55245172,biological_reference
+Arabidopsis thaliana,505,0.63365024,biological_reference
+Arabidopsis thaliana,510,0.72071823,biological_reference
+Arabidopsis thaliana,515,0.80689381,biological_reference
+Arabidopsis thaliana,520,0.88464528,biological_reference
+Arabidopsis thaliana,525,0.94659389,biological_reference
+Arabidopsis thaliana,530,0.98650869,biological_reference
+Arabidopsis thaliana,535,1.00020171,biological_reference
+Arabidopsis thaliana,540,0.98614552,biological_reference
+Arabidopsis thaliana,545,0.94567878,biological_reference
+Arabidopsis thaliana,550,0.88275085,biological_reference
+Arabidopsis thaliana,555,0.80326000,biological_reference
+Arabidopsis thaliana,560,0.71412939,biological_reference
+Arabidopsis thaliana,565,0.62231472,biological_reference
+Arabidopsis thaliana,570,0.53393483,biological_reference
+Arabidopsis thaliana,575,0.45366669,biological_reference
+Arabidopsis thaliana,580,0.38446890,biological_reference
+Arabidopsis thaliana,585,0.32761819,biological_reference
+Arabidopsis thaliana,590,0.28298259,biological_reference
+Arabidopsis thaliana,595,0.24942623,biological_reference
+Arabidopsis thaliana,600,0.22524370,biological_reference
+Arabidopsis thaliana,605,0.20855052,biological_reference
+Arabidopsis thaliana,610,0.19759760,biological_reference
+Arabidopsis thaliana,615,0.19102117,biological_reference
+Arabidopsis thaliana,620,0.18807083,biological_reference
+Arabidopsis thaliana,625,0.18885900,biological_reference
+Arabidopsis thaliana,630,0.19462090,biological_reference
+Arabidopsis thaliana,635,0.20785534,biological_reference
+Arabidopsis thaliana,640,0.23207214,biological_reference
+Arabidopsis thaliana,645,0.27082551,biological_reference
+Arabidopsis thaliana,650,0.32592849,biological_reference
+Arabidopsis thaliana,655,0.39527997,biological_reference
+Arabidopsis thaliana,660,0.47136426,biological_reference
+Arabidopsis thaliana,665,0.54169300,biological_reference
+Arabidopsis thaliana,670,0.59180092,biological_reference
+Arabidopsis thaliana,675,0.61000119,biological_reference
+Arabidopsis thaliana,680,0.59179831,biological_reference
+Arabidopsis thaliana,685,0.54168558,biological_reference
+Arabidopsis thaliana,690,0.47134614,biological_reference
+Arabidopsis thaliana,695,0.39523787,biological_reference
+Arabidopsis thaliana,700,0.32583420,biological_reference
+Brassica rapa,400,0.20529410,biological_reference
+Brassica rapa,405,0.20841575,biological_reference
+Brassica rapa,410,0.21289810,biological_reference
+Brassica rapa,415,0.21906206,biological_reference
+Brassica rapa,420,0.22717309,biological_reference
+Brassica rapa,425,0.23737653,biological_reference
+Brassica rapa,430,0.24963532,biological_reference
+Brassica rapa,435,0.26368959,biological_reference
+Brassica rapa,440,0.27905870,biological_reference
+Brassica rapa,445,0.29510216,biological_reference
+Brassica rapa,450,0.31114337,biological_reference
+Brassica rapa,455,0.32664324,biological_reference
+Brassica rapa,460,0.34139221,biological_reference
+Brassica rapa,465,0.35567629,biological_reference
+Brassica rapa,470,0.37036924,biological_reference
+Brassica rapa,475,0.38691235,biological_reference
+Brassica rapa,480,0.40716437,biological_reference
+Brassica rapa,485,0.43313101,biological_reference
+Brassica rapa,490,0.46661082,biological_reference
+Brassica rapa,495,0.50881463,biological_reference
+Brassica rapa,500,0.56002469,biological_reference
+Brassica rapa,505,0.61935668,biological_reference
+Brassica rapa,510,0.68467317,biological_reference
+Brassica rapa,515,0.75267469,biological_reference
+Brassica rapa,520,0.81916736,biological_reference
+Brassica rapa,525,0.87947873,biological_reference
+Brassica rapa,530,0.92896883,biological_reference
+Brassica rapa,535,0.96356607,biological_reference
+Brassica rapa,540,0.98025035,biological_reference
+Brassica rapa,545,0.97741135,biological_reference
+Brassica rapa,550,0.95502804,biological_reference
+Brassica rapa,555,0.91464440,biological_reference
+Brassica rapa,560,0.85914968,biological_reference
+Brassica rapa,565,0.79240418,biological_reference
+Brassica rapa,570,0.71877483,biological_reference
+Brassica rapa,575,0.64265613,biological_reference
+Brassica rapa,580,0.56804876,biological_reference
+Brassica rapa,585,0.49825251,biological_reference
+Brassica rapa,590,0.43570772,biological_reference
+Brassica rapa,595,0.38199417,biological_reference
+Brassica rapa,600,0.33797286,biological_reference
+Brassica rapa,605,0.30403490,biological_reference
+Brassica rapa,610,0.28040108,biological_reference
+Brassica rapa,615,0.26739523,biological_reference
+Brassica rapa,620,0.26559756,biological_reference
+Brassica rapa,625,0.27578414,biological_reference
+Brassica rapa,630,0.29859245,biological_reference
+Brassica rapa,635,0.33393444,biological_reference
+Brassica rapa,640,0.38029793,biological_reference
+Brassica rapa,645,0.43419320,biological_reference
+Brassica rapa,650,0.49004702,biological_reference
+Brassica rapa,655,0.54076214,biological_reference
+Brassica rapa,660,0.57894076,biological_reference
+Brassica rapa,665,0.59848759,biological_reference
+Brassica rapa,670,0.59609399,biological_reference
+Brassica rapa,675,0.57208164,biological_reference
+Brassica rapa,680,0.53029034,biological_reference
+Brassica rapa,685,0.47704641,biological_reference
+Brassica rapa,690,0.41958320,biological_reference
+Brassica rapa,695,0.36444892,biological_reference
+Brassica rapa,700,0.31637131,biological_reference
+Solanum lycopersicum,400,0.19841366,biological_reference
+Solanum lycopersicum,405,0.21420795,biological_reference
+Solanum lycopersicum,410,0.23360455,biological_reference
+Solanum lycopersicum,415,0.25621706,biological_reference
+Solanum lycopersicum,420,0.28118542,biological_reference
+Solanum lycopersicum,425,0.30722940,biological_reference
+Solanum lycopersicum,430,0.33282051,biological_reference
+Solanum lycopersicum,435,0.35645726,biological_reference
+Solanum lycopersicum,440,0.37699360,biological_reference
+Solanum lycopersicum,445,0.39394392,biological_reference
+Solanum lycopersicum,450,0.40768148,biological_reference
+Solanum lycopersicum,455,0.41946659,biological_reference
+Solanum lycopersicum,460,0.43128068,biological_reference
+Solanum lycopersicum,465,0.44549173,biological_reference
+Solanum lycopersicum,470,0.46441901,biological_reference
+Solanum lycopersicum,475,0.48988743,biological_reference
+Solanum lycopersicum,480,0.52286021,biological_reference
+Solanum lycopersicum,485,0.56321428,biological_reference
+Solanum lycopersicum,490,0.60968839,biological_reference
+Solanum lycopersicum,495,0.65999803,biological_reference
+Solanum lycopersicum,500,0.71108513,biological_reference
+Solanum lycopersicum,505,0.75945582,biological_reference
+Solanum lycopersicum,510,0.80155602,biological_reference
+Solanum lycopersicum,515,0.83413843,biological_reference
+Solanum lycopersicum,520,0.85458228,biological_reference
+Solanum lycopersicum,525,0.86113544,biological_reference
+Solanum lycopersicum,530,0.85305843,biological_reference
+Solanum lycopersicum,535,0.83066004,biological_reference
+Solanum lycopersicum,540,0.79522604,biological_reference
+Solanum lycopersicum,545,0.74885396,biological_reference
+Solanum lycopersicum,550,0.69421809,biological_reference
+Solanum lycopersicum,555,0.63429620,biological_reference
+Solanum lycopersicum,560,0.57209247,biological_reference
+Solanum lycopersicum,565,0.51038908,biological_reference
+Solanum lycopersicum,570,0.45155182,biological_reference
+Solanum lycopersicum,575,0.39740483,biological_reference
+Solanum lycopersicum,580,0.34917855,biological_reference
+Solanum lycopersicum,585,0.30752456,biological_reference
+Solanum lycopersicum,590,0.27258348,biological_reference
+Solanum lycopersicum,595,0.24408877,biological_reference
+Solanum lycopersicum,600,0.22148976,biological_reference
+Solanum lycopersicum,605,0.20408233,biological_reference
+Solanum lycopersicum,610,0.19114428,biological_reference
+Solanum lycopersicum,615,0.18208226,biological_reference
+Solanum lycopersicum,620,0.17660427,biological_reference
+Solanum lycopersicum,625,0.17492667,biological_reference
+Solanum lycopersicum,630,0.17799693,biological_reference
+Solanum lycopersicum,635,0.18765746,biological_reference
+Solanum lycopersicum,640,0.20660487,biological_reference
+Solanum lycopersicum,645,0.23795725,biological_reference
+Solanum lycopersicum,650,0.28429896,biological_reference
+Solanum lycopersicum,655,0.34627661,biological_reference
+Solanum lycopersicum,660,0.42114144,biological_reference
+Solanum lycopersicum,665,0.50191421,biological_reference
+Solanum lycopersicum,670,0.57786273,biological_reference
+Solanum lycopersicum,675,0.63657775,biological_reference
+Solanum lycopersicum,680,0.66720381,biological_reference
+Solanum lycopersicum,685,0.66369299,biological_reference
+Solanum lycopersicum,690,0.62674338,biological_reference
+Solanum lycopersicum,695,0.56356807,biological_reference
+Solanum lycopersicum,700,0.48559721,biological_reference
+Oryza sativa,400,0.22211211,biological_reference
+Oryza sativa,405,0.22347362,biological_reference
+Oryza sativa,410,0.22552085,biological_reference
+Oryza sativa,415,0.22848037,biological_reference
+Oryza sativa,420,0.23259069,biological_reference
+Oryza sativa,425,0.23807054,biological_reference
+Oryza sativa,430,0.24507684,biological_reference
+Oryza sativa,435,0.25365877,biological_reference
+Oryza sativa,440,0.26371866,biological_reference
+Oryza sativa,445,0.27499408,biological_reference
+Oryza sativa,450,0.28707492,biological_reference
+Oryza sativa,455,0.29946584,biological_reference
+Oryza sativa,460,0.31169486,biological_reference
+Oryza sativa,465,0.32345742,biological_reference
+Oryza sativa,470,0.33477184,biological_reference
+Oryza sativa,475,0.34611258,biological_reference
+Oryza sativa,480,0.35848324,biological_reference
+Oryza sativa,485,0.37339612,biological_reference
+Oryza sativa,490,0.39273736,biological_reference
+Oryza sativa,495,0.41851713,biological_reference
+Oryza sativa,500,0.45252718,biological_reference
+Oryza sativa,505,0.49595161,biological_reference
+Oryza sativa,510,0.54899403,biological_reference
+Oryza sativa,515,0.61059352,biological_reference
+Oryza sativa,520,0.67829700,biological_reference
+Oryza sativa,525,0.74833788,biological_reference
+Oryza sativa,530,0.81593828,biological_reference
+Oryza sativa,535,0.87581190,biological_reference
+Oryza sativa,540,0.92280190,biological_reference
+Oryza sativa,545,0.95255472,biological_reference
+Oryza sativa,550,0.96211485,biological_reference
+Oryza sativa,555,0.95033386,biological_reference
+Oryza sativa,560,0.91801983,biological_reference
+Oryza sativa,565,0.86780362,biological_reference
+Oryza sativa,570,0.80375493,biological_reference
+Oryza sativa,575,0.73083025,biological_reference
+Oryza sativa,580,0.65426333,biological_reference
+Oryza sativa,585,0.57901174,biological_reference
+Oryza sativa,590,0.50934964,biological_reference
+Oryza sativa,595,0.44865339,biological_reference
+Oryza sativa,600,0.39937450,biological_reference
+Oryza sativa,605,0.36314524,biological_reference
+Oryza sativa,610,0.34092923,biological_reference
+Oryza sativa,615,0.33312178,biological_reference
+Oryza sativa,620,0.33952925,biological_reference
+Oryza sativa,625,0.35921109,biological_reference
+Oryza sativa,630,0.39023952,biological_reference
+Oryza sativa,635,0.42949696,biological_reference
+Oryza sativa,640,0.47266043,biological_reference
+Oryza sativa,645,0.51449269,biological_reference
+Oryza sativa,650,0.54946950,biological_reference
+Oryza sativa,655,0.57264643,biological_reference
+Oryza sativa,660,0.58055590,biological_reference
+Oryza sativa,665,0.57187789,biological_reference
+Oryza sativa,670,0.54767373,biological_reference
+Oryza sativa,675,0.51110194,biological_reference
+Oryza sativa,680,0.46669730,biological_reference
+Oryza sativa,685,0.41942533,biological_reference
+Oryza sativa,690,0.37377404,biological_reference
+Oryza sativa,695,0.33310125,biological_reference
+Oryza sativa,700,0.29934704,biological_reference
+Decoy species (raw-artifact match),400,0.47611397,decoy
+Decoy species (raw-artifact match),405,0.47406609,decoy
+Decoy species (raw-artifact match),410,0.52643505,decoy
+Decoy species (raw-artifact match),415,0.59559647,decoy
+Decoy species (raw-artifact match),420,0.53163739,decoy
+Decoy species (raw-artifact match),425,0.50127229,decoy
+Decoy species (raw-artifact match),430,0.49504617,decoy
+Decoy species (raw-artifact match),435,0.39865948,decoy
+Decoy species (raw-artifact match),440,0.45493594,decoy
+Decoy species (raw-artifact match),445,0.38918106,decoy
+Decoy species (raw-artifact match),450,0.57477838,decoy
+Decoy species (raw-artifact match),455,0.69291688,decoy
+Decoy species (raw-artifact match),460,0.56314048,decoy
+Decoy species (raw-artifact match),465,0.40901103,decoy
+Decoy species (raw-artifact match),470,0.62368071,decoy
+Decoy species (raw-artifact match),475,0.77820948,decoy
+Decoy species (raw-artifact match),480,0.49583151,decoy
+Decoy species (raw-artifact match),485,0.65196598,decoy
+Decoy species (raw-artifact match),490,0.55910184,decoy
+Decoy species (raw-artifact match),495,0.69887752,decoy
+Decoy species (raw-artifact match),500,0.42807446,decoy
+Decoy species (raw-artifact match),505,0.63606766,decoy
+Decoy species (raw-artifact match),510,0.97994910,decoy
+Decoy species (raw-artifact match),515,1.21046530,decoy
+Decoy species (raw-artifact match),520,1.09733912,decoy
+Decoy species (raw-artifact match),525,0.86860228,decoy
+Decoy species (raw-artifact match),530,1.11252231,decoy
+Decoy species (raw-artifact match),535,1.09742377,decoy
+Decoy species (raw-artifact match),540,1.24669762,decoy
+Decoy species (raw-artifact match),545,1.19633527,decoy
+Decoy species (raw-artifact match),550,0.99961651,decoy
+Decoy species (raw-artifact match),555,0.73502222,decoy
+Decoy species (raw-artifact match),560,0.73707995,decoy
+Decoy species (raw-artifact match),565,0.74704302,decoy
+Decoy species (raw-artifact match),570,0.84568151,decoy
+Decoy species (raw-artifact match),575,0.62945204,decoy
+Decoy species (raw-artifact match),580,0.63975600,decoy
+Decoy species (raw-artifact match),585,0.28699952,decoy
+Decoy species (raw-artifact match),590,0.58781805,decoy
+Decoy species (raw-artifact match),595,0.51416622,decoy
+Decoy species (raw-artifact match),600,0.34511724,decoy
+Decoy species (raw-artifact match),605,0.43630202,decoy
+Decoy species (raw-artifact match),610,0.29562021,decoy
+Decoy species (raw-artifact match),615,0.45227323,decoy
+Decoy species (raw-artifact match),620,0.30422362,decoy
+Decoy species (raw-artifact match),625,0.39174459,decoy
+Decoy species (raw-artifact match),630,0.38795763,decoy
+Decoy species (raw-artifact match),635,0.48119006,decoy
+Decoy species (raw-artifact match),640,0.37637137,decoy
+Decoy species (raw-artifact match),645,0.58835419,decoy
+Decoy species (raw-artifact match),650,0.65101497,decoy
+Decoy species (raw-artifact match),655,0.78214852,decoy
+Decoy species (raw-artifact match),660,0.77115952,decoy
+Decoy species (raw-artifact match),665,0.64599647,decoy
+Decoy species (raw-artifact match),670,1.00803302,decoy
+Decoy species (raw-artifact match),675,1.00083396,decoy
+Decoy species (raw-artifact match),680,0.87520614,decoy
+Decoy species (raw-artifact match),685,1.03965557,decoy
+Decoy species (raw-artifact match),690,0.82476521,decoy
+Decoy species (raw-artifact match),695,0.85770760,decoy
+Decoy species (raw-artifact match),700,0.73388059,decoy
