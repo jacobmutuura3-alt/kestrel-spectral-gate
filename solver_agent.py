@@ -66,57 +66,84 @@ def model_data(response):
     return [item for item in data if isinstance(item, dict) and item.get("id")]
 
 
-def select_openrouter_models(models, counts):
+def select_openrouter_models(models, counts, allowlist=None):
+    """Select either an explicit tested pool or newest models by family."""
+    by_id = {str(item["id"]): item for item in models}
     selected = []
-    for prefix, raw_count in counts.items():
-        count = int(raw_count)
-        if count < 0:
-            raise RuntimeError("Model count for %s cannot be negative." % prefix)
-        eligible = []
-        for item in models:
-            model_id = str(item["id"])
-            if not model_id.startswith(prefix):
-                continue
-            lowered_id = model_id.lower()
-            if ":batch" in lowered_id or "/batch" in lowered_id:
-                continue
-            if any(term in lowered_id for term in (
-                "nano-banana", "image-gen", "image-generation"
-            )):
-                continue
+
+    if allowlist is not None:
+        if not isinstance(allowlist, list) or not allowlist:
+            raise RuntimeError("openrouter_model_allowlist must be a non-empty list.")
+        if len(set(allowlist)) != len(allowlist):
+            raise RuntimeError("openrouter_model_allowlist contains duplicate model IDs.")
+        for model_id in allowlist:
+            item = by_id.get(str(model_id))
+            if item is None:
+                raise RuntimeError(
+                    "Allowlisted OpenRouter model is missing from the live catalogue: %s"
+                    % model_id
+                )
             architecture = item.get("architecture") or {}
             outputs = architecture.get("output_modalities")
             if outputs and "text" not in outputs:
-                continue
-            eligible.append(item)
-        eligible.sort(
-            key=lambda item: (int(item.get("created") or 0), str(item["id"]).lower()),
-            reverse=True,
-        )
-        if len(eligible) < count:
-            raise RuntimeError(
-                "OpenRouter returned only %s eligible %s text models; %s are required."
-                % (len(eligible), prefix.rstrip("/"), count)
+                raise RuntimeError("Allowlisted model does not support text output: %s" % model_id)
+            selected.append(item)
+        for prefix, raw_count in counts.items():
+            expected = int(raw_count)
+            actual = sum(str(item["id"]).startswith(prefix) for item in selected)
+            if actual != expected:
+                raise RuntimeError(
+                    "Allowlist has %s models for %s, but config requires %s."
+                    % (actual, prefix.rstrip("/"), expected)
+                )
+    else:
+        for prefix, raw_count in counts.items():
+            count = int(raw_count)
+            if count < 0:
+                raise RuntimeError("Model count for %s cannot be negative." % prefix)
+            eligible = []
+            for item in models:
+                model_id = str(item["id"])
+                if not model_id.startswith(prefix):
+                    continue
+                lowered_id = model_id.lower()
+                if ":batch" in lowered_id or "/batch" in lowered_id:
+                    continue
+                if any(term in lowered_id for term in (
+                    "nano-banana", "image-gen", "image-generation"
+                )):
+                    continue
+                architecture = item.get("architecture") or {}
+                outputs = architecture.get("output_modalities")
+                if outputs and "text" not in outputs:
+                    continue
+                eligible.append(item)
+            eligible.sort(
+                key=lambda item: (int(item.get("created") or 0), str(item["id"]).lower()),
+                reverse=True,
             )
-        for item in eligible[:count]:
-            pricing = item.get("pricing") or {}
-            selected.append({
-                "provider": "openrouter",
-                "model": str(item["id"]),
-                "display_name": str(item.get("name") or item["id"]),
-                "created": item.get("created"),
-                "context_length": item.get("context_length"),
-                "pricing": {
-                    "prompt_per_token": pricing.get("prompt"),
-                    "completion_per_token": pricing.get("completion"),
-                },
-            })
-    unique, seen = [], set()
+            if len(eligible) < count:
+                raise RuntimeError(
+                    "OpenRouter returned only %s eligible %s text models; %s are required."
+                    % (len(eligible), prefix.rstrip("/"), count)
+                )
+            selected.extend(eligible[:count])
+
+    output = []
     for item in selected:
-        if item["model"] not in seen:
-            seen.add(item["model"])
-            unique.append(item)
-    return unique
+        pricing = item.get("pricing") or {}
+        output.append({
+            "provider": "openrouter",
+            "model": str(item["id"]),
+            "display_name": str(item.get("name") or item["id"]),
+            "created": item.get("created"),
+            "context_length": item.get("context_length"),
+            "pricing": {
+                "prompt_per_token": pricing.get("prompt"),
+                "completion_per_token": pricing.get("completion"),
+            },
+        })
+    return output
 
 
 def discover_models():
@@ -131,7 +158,7 @@ def discover_models():
         raise RuntimeError("Configure at least one positive [openrouter_model_counts] entry.")
     url = OPENROUTER_BASE + "/models?output_modalities=" + urllib.parse.quote("text")
     catalogue = model_data(request_json(url, api_key, timeout=45, retries=3))
-    selected = select_openrouter_models(catalogue, counts)
+    selected = select_openrouter_models(catalogue, counts, config.get("openrouter_model_allowlist"))
     if not selected:
         raise RuntimeError("OpenRouter model selection produced an empty pool.")
     metadata = {
@@ -139,7 +166,7 @@ def discover_models():
         "catalogue_count": len(catalogue),
         "selected_count": len(selected),
         "family_counts": {str(k): int(v) for k, v in counts.items()},
-        "selection_policy": "newest eligible text-output models by configured model-id family",
+        "selection_policy": ("explicit smoke-tested OpenRouter allowlist" if config.get("openrouter_model_allowlist") else "newest eligible text-output models by configured model-id family"),
         "model_pool": [item["model"] for item in selected],
     }
     return selected, metadata
