@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One tiny request per selected OpenRouter model; never runs the task or verifier."""
+"""One tiny request per selected NVIDIA NIM model; never runs the task or verifier."""
 import json
 import os
 import time
@@ -8,7 +8,7 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-from solver_agent import discover_models, OPENROUTER_BASE
+from solver_agent import discover_models, NVIDIA_BASE
 
 PROMPT = "What is 2 + 2? Answer with a short, ordinary sentence."
 MAX_TOKENS = 256
@@ -17,7 +17,7 @@ TIMEOUT_SECONDS = 75
 
 def safe_error(value):
     text = str(value)
-    secret = os.getenv("XKIRO_API_KEY") or os.getenv("OPENROUTER_API_KEY")
+    secret = os.getenv("NVIDIA_API_KEY")
     if secret:
         text = text.replace(secret, "[REDACTED]")
     return text[:900]
@@ -32,10 +32,10 @@ def one_request(item):
         "usage": {"include": True},
     }
     req = urllib.request.Request(
-        OPENROUTER_BASE + "/chat/completions",
+        NVIDIA_BASE + "/chat/completions",
         data=json.dumps(body).encode("utf-8"),
         headers={
-            "Authorization": "Bearer " + (os.getenv("XKIRO_API_KEY") or os.environ["OPENROUTER_API_KEY"]),
+            "Authorization": "Bearer " + os.environ["NVIDIA_API_KEY"],
             "Content-Type": "application/json",
             "Accept": "application/json",
         },
@@ -63,7 +63,7 @@ def one_request(item):
         # generated content proves the route returned an inference result.
         passed = bool(content.strip())
         return {
-            "provider": "openrouter",
+            "provider": "nvidia",
             "requested_model": item["model"],
             "served_model": payload.get("model"),
             "status": "PASS" if passed else "FAIL_RESPONSE_MISMATCH",
@@ -102,13 +102,13 @@ def one_request(item):
 
 
 def main():
-    if not (os.getenv("XKIRO_API_KEY") or os.getenv("OPENROUTER_API_KEY")):
-        raise SystemExit("Missing required GitHub Actions secret: XKIRO_API_KEY")
+    if not os.getenv("NVIDIA_API_KEY"):
+        raise SystemExit("Missing required GitHub Actions secret: NVIDIA_API_KEY")
     models, catalogue = discover_models()
     results = []
-    print("Starting one-call OpenRouter smoke test for %s model routes." % len(models), flush=True)
+    print("Starting one-call NVIDIA NIM smoke test for %s model routes." % len(models), flush=True)
     for index, item in enumerate(models, 1):
-        print("[%s/%s] openrouter:%s" % (index, len(models), item["model"]), flush=True)
+        print("[%s/%s] nvidia:%s" % (index, len(models), item["model"]), flush=True)
         row = one_request(item)
         results.append(row)
         print(
@@ -126,7 +126,7 @@ def main():
     ]
     report = {
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
-        "test_type": "one_short_prompt_per_selected_openrouter_model",
+        "test_type": "one_short_prompt_per_selected_nvidia_model",
         "prompt": PROMPT,
         "max_tokens": MAX_TOKENS,
         "automatic_retries": False,
@@ -135,7 +135,7 @@ def main():
             "configured_routes": len(results),
             "passed": passed,
             "failed": len(results) - passed,
-            "openrouter_reported_actual_cost_usd": round(sum(costs), 12),
+            "nvidia_reported_actual_cost_usd": round(sum(costs), 12),
             "cost_note": "Actual cost is included only when OpenRouter returns usage.cost.",
         },
         "results": results,
@@ -149,14 +149,14 @@ def main():
         "- Failed: %s" % (len(results) - passed),
         "- Prompt: " + PROMPT,
         "- Maximum output tokens: %s" % MAX_TOKENS,
-        "- OpenRouter reported actual cost: $%.8f" % report["summary"]["openrouter_reported_actual_cost_usd"],
+        "- NVIDIA reported actual cost: $%.8f" % report["summary"]["openrouter_reported_actual_cost_usd"],
         "",
         "| Provider | Model | Status | HTTP | Latency ms | Input tokens | Output tokens | Actual USD |",
         "|---|---|---:|---:|---:|---:|---:|---:|",
     ]
     for row in results:
         lines.append(
-            "| OpenRouter | %s | %s | %s | %s | %s | %s | %s |" % (
+            "| NVIDIA NIM | %s | %s | %s | %s | %s | %s | %s |" % (
                 row["requested_model"], row["status"], row["http_status"] or "-",
                 row["latency_ms"],
                 row["prompt_tokens"] if row["prompt_tokens"] is not None else "-",
