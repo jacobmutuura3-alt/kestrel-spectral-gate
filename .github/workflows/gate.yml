@@ -1,4 +1,4 @@
-name: Project Kestrel NVIDIA NIM Difficulty Gate
+name: Project Kestrel NVIDIA NIM Difficulty Gate and Official Selfcheck
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "catalogue validates model discovery only; smoke_test sends one tiny prompt per model; evaluate automatically tunes until PASS or the safe attempt limit is reached and packages the task ZIP."
+        description: "catalogue validates model discovery; smoke_test checks inference; evaluate runs the 5-round difficulty gate and official full selfcheck."
         required: true
         type: choice
         default: catalogue
@@ -28,38 +28,75 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
+
       - name: Install dependencies
         run: python -m pip install --upgrade pip && pip install -r requirements.txt
+
+      - name: Extract official Kestrel validator
+        if: github.event_name == 'push' || inputs.mode == 'evaluate'
+        run: |
+          test -f kestrel-starter.zip
+          mkdir -p /tmp/kestrel-starter
+          unzip -q kestrel-starter.zip -d /tmp/kestrel-starter
+          test -f /tmp/kestrel-starter/selfcheck.py
+          test -d /tmp/kestrel-starter/kestrel_kit
+          cp /tmp/kestrel-starter/selfcheck.py ./selfcheck.py
+          cp -a /tmp/kestrel-starter/kestrel_kit ./kestrel_kit
+
+      - name: Normalize task folder and run G1 static checks
+        if: github.event_name == 'push' || inputs.mode == 'evaluate'
+        run: |
+          set -euo pipefail
+          task="spectral-fingerprint-reconcile"
+          nested="$task/$task"
+          if [ -d "$nested" ]; then
+            cp -a "$nested/." "$task/"
+            rm -rf "$nested"
+          fi
+          test -f "$task/instruction.md"
+          test -d "$task/data"
+          python3 selfcheck.py "$task" --sync-query --sync-rubrics --g1-only
+
       - name: Validate Python syntax
         run: python -m compileall -q auto_gate.py round_runner.py solver_agent.py data_generator.py verifier.py
+
       - name: Discover and validate NVIDIA NIM model catalogue
-        if: github.event_name == 'push' || inputs.mode == 'catalogue'
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'catalogue'
         run: python solver_agent.py --list-models
+
       - name: Run one-prompt-per-model NVIDIA inference smoke test
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'smoke_test'
         run: python smoke_test.py
-      - name: Automatically tune difficulty and build submission ZIP after PASS
-        if: inputs.mode == 'evaluate'
-        run: python auto_gate.py
-      - name: Upload NVIDIA catalogue and evaluation report
+
+      - name: Automatically tune difficulty, package, and require full selfcheck
+        if: github.event_name == 'push' || inputs.mode == 'evaluate'
+        run: python3 auto_gate.py
+
+      - name: Upload evaluation and selfcheck reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: kestrel-nvidia-results
+          name: kestrel-validation-reports
           path: |
-            model_catalog.json
-            smoke_test_report.json
-            smoke_test_report.md
             results_log.md
             result.json
             score_detail.json
             logs/verifier/reward.txt
             auto_tuning_report.md
-            submission/spectral-fingerprint-reconcile.zip
-          if-no-files-found: warn
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Upload final submission ZIP (only after difficulty and full selfcheck pass)
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spectral-fingerprint-reconcile-submission
+          path: submission/spectral-fingerprint-reconcile.zip
+          if-no-files-found: error
           retention-days: 30
