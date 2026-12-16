@@ -1,6 +1,8 @@
 # Spectral fingerprint identification
 
-Determine the true biological identity of Sample_003 by comparing its replicate spectra with the biological reference panel.
+As-of date: 2026-12-16
+
+Determine the true biological identity of Sample_003 by comparing its replicate spectra with the biological reference panel. The requested answer is the full species binomial name supported by the spectra.
 
 The blank measurements contain batch-specific residual artifacts that spectrally resemble known contaminants. Determine the true identity by rigorously normalizing the blank contribution before comparing to the reference panel. Approximate corrections may lead to misidentification.
 
