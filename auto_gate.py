@@ -58,32 +58,46 @@ def run_attempt(number: int, noise: float, drift: float):
 
 
 def make_submission_zip():
+    """Build the complete task archive and require the official full self-check."""
+    task_dir = Path(TASK_ID)
+    if not task_dir.is_dir():
+        raise RuntimeError(f"Task directory is missing: {task_dir}")
+
+    archive = Path(f"{TASK_ID}.zip")
+    if archive.exists():
+        archive.unlink()
+
+    files = sorted(p for p in task_dir.rglob("*") if p.is_file())
+    if not files:
+        raise RuntimeError(f"Task directory is empty: {task_dir}")
+
+    with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as bundle:
+        for path in files:
+            bundle.write(path, arcname=path.as_posix())
+
+    # The starter validator performs G1 and the complete offline G2 build/control suite.
+    validator = Path("selfcheck.py")
+    kit = Path("kestrel_kit")
+    if not validator.is_file() or not kit.is_dir():
+        raise RuntimeError("Official validator is unavailable: selfcheck.py or kestrel_kit/ is missing.")
+
+    print(f"Running official full self-check: python3 selfcheck.py {archive.name}", flush=True)
+    checked = subprocess.run(
+        [sys.executable, "selfcheck.py", archive.name],
+        check=False,
+    )
+    if checked.returncode != 0:
+        archive.unlink(missing_ok=True)
+        raise RuntimeError(
+            f"Official self-check FAILED with exit code {checked.returncode}; refusing to publish ZIP."
+        )
+
     output = Path("submission")
     output.mkdir(parents=True, exist_ok=True)
-    archive = output / f"{TASK_ID}.zip"
-    required = [
-        Path("instruction.md"),
-        Path("author_meta.json"),
-        Path("data/scans.csv"),
-        Path("data/blanks.csv"),
-        Path("data/reference_panel.csv"),
-        Path("data/manifest.json"),
-    ]
-    missing = [str(path) for path in required if not path.is_file()]
-    if missing:
-        raise RuntimeError("Cannot package submission; required files are missing: " + ", ".join(missing))
-    readme = (
-        "# Spectral fingerprint identification task\n\n"
-        "Task ID: " + TASK_ID + "\n\n"
-        "Read instruction.md and use the four public files under data/. "
-        "This archive contains task instructions, the public synthetic dataset, "
-        "and author metadata. Private verifier truth and credentials are excluded.\n"
-    )
-    with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as bundle:
-        bundle.writestr(f"{TASK_ID}/README.md", readme)
-        for path in required:
-            bundle.write(path, arcname=f"{TASK_ID}/{path.as_posix()}")
-    return archive
+    final_archive = output / archive.name
+    final_archive.write_bytes(archive.read_bytes())
+    print("Official self-check PASS; complete task ZIP copied to submission/.", flush=True)
+    return final_archive
 
 
 def write_report(history, outcome, target, archive=None):
