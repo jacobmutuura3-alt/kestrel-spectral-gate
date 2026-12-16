@@ -1,41 +1,66 @@
 #!/usr/bin/env python3
-"""Dependency-free verifier for the submitted spectral reconciliation JSON."""
+"""Structured deterministic scorer for the spectral identity deliverable."""
 import json
 import math
 from pathlib import Path
 
 ANSWER = Path("/workspace/output/answer.json")
 EXPECTED = json.loads(Path("/tests/expected.json").read_text(encoding="utf-8"))
-REWARD = Path("/logs/verifier/reward.txt")
+LOGS = Path("/logs/verifier")
+
+
+def score_species_identity(answer):
+    return 1.0 if str(answer.get("species", "")).strip() == EXPECTED["species"] else 0.0
+
+
+def score_evidence_quality(answer):
+    evidence = str(answer.get("evidence", "")).casefold()
+    has_blank = "blank" in evidence
+    has_correction = any(term in evidence for term in ("correct", "normaliz", "normalis", "subtract", "compensat"))
+    has_baseline = any(term in evidence for term in ("polynomial", "baseline", "drift"))
+    if has_blank and has_correction and has_baseline:
+        return 1.0
+    if has_blank and has_correction:
+        return 0.6
+    return 0.0
 
 
 def main():
-    score = 0.0
+    answer = {}
     try:
         answer = json.loads(ANSWER.read_text(encoding="utf-8"))
         if not isinstance(answer, dict):
-            raise ValueError("answer must be a JSON object")
-        required = ("species", "evidence", "blank_normalization_ratio")
-        if any(key not in answer for key in required):
-            raise ValueError("missing required fields")
-        ratio = answer["blank_normalization_ratio"]
-        if isinstance(ratio, bool) or not isinstance(ratio, (int, float)) or not math.isfinite(ratio):
-            raise ValueError("blank_normalization_ratio must be a finite JSON number")
-        evidence = str(answer["evidence"]).casefold()
-        blank_ok = "blank" in evidence
-        correction_ok = any(word in evidence for word in ("correct", "normaliz", "normalis", "subtract", "compensat"))
-        baseline_ok = any(word in evidence for word in ("polynomial", "baseline", "drift"))
-        evidence_ok = blank_ok and correction_ok and baseline_ok
-        species_ok = str(answer["species"]).strip() == EXPECTED["species"]
-        score = (0.6 if species_ok else 0.0) + (0.4 if evidence_ok else 0.0)
-        if not (species_ok and evidence_ok):
-            score = min(score, 0.6 if species_ok else 0.0)
-        print(json.dumps({"species_ok": species_ok, "evidence_ok": evidence_ok, "score": score}, indent=2))
-    except Exception as exc:
-        print("Verifier rejected answer:", str(exc))
-        score = 0.0
-    REWARD.parent.mkdir(parents=True, exist_ok=True)
-    REWARD.write_text(f"{score:.4f}\n", encoding="utf-8")
+            answer = {}
+    except Exception:
+        answer = {}
+
+    # Keep rubric IDs explicit and stable for the package's rubric-to-test audit.
+    item_scores = {
+        "species_identity": score_species_identity(answer),
+        "evidence_quality": score_evidence_quality(answer),
+    }
+    must_pass_all = item_scores["species_identity"] == 1.0
+    single_run_score = item_scores["evidence_quality"] if must_pass_all else 0.0
+    LOGS.mkdir(parents=True, exist_ok=True)
+    (LOGS / "reward.txt").write_text(f"{single_run_score:.12f}\n", encoding="utf-8")
+    rubric_eval = {
+        "items": {
+            "species_identity": {"score": item_scores["species_identity"], "reason": "Exact binomial identity check."},
+            "evidence_quality": {"score": item_scores["evidence_quality"], "reason": "Blank correction and baseline evidence check."}
+        },
+        "must_pass_all": must_pass_all,
+        "single_run_score": single_run_score
+    }
+    (LOGS / "rubric_eval.json").write_text(json.dumps(rubric_eval, indent=2) + "\n", encoding="utf-8")
+    ctrf = {
+        "results": {
+            "tool": {"name": "spectral-fingerprint-verifier"},
+            "summary": {"tests": 1, "passed": int(single_run_score >= 0.9), "failed": int(single_run_score < 0.9), "skipped": 0},
+            "tests": [{"name": "species_identity_and_evidence_quality", "status": "passed" if single_run_score >= 0.9 else "failed", "duration": 0}]
+        }
+    }
+    (LOGS / "ctrf.json").write_text(json.dumps(ctrf, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(rubric_eval, indent=2))
 
 
 if __name__ == "__main__":

@@ -1,34 +1,58 @@
-schema_version = "1.0"
+schema_version = "1.4"
+artifacts = ["/workspace/output/answer.json"]
 
 [task]
 name = "rustlabs/spectral-fingerprint-reconcile"
-title = "Spectral Reconcile"
 version = "2.0.0"
+description = "Identify the biological species represented by replicate spectra after correcting shared blank contamination and smooth baseline drift."
+authors = [{ name = "RustLabs", email = "tasks@rustlabs.ai" }]
+keywords = ["spectroscopy", "plant-biology", "spectral-analysis", "blank-correction"]
 
 [metadata]
-as_of = "2026-12-16"
-industry = "life_sciences"
-sub_domain = "spectroscopy; plant biology; analytical chemistry"
-difficulty = "hard"
-category = "scientific_data_analysis"
-tags = ["spectroscopy", "spectral-analysis", "plant-biology", "data-reconciliation"]
+domain = "biological-sciences"
+field = "spectroscopy"
+subfield = "plant spectral identification"
+oecd_fos_code = "1.6"
+env_type = "Code and Terminal"
+task_form = "Single-round deliverable"
 expert_time_estimate_hours = 2.0
+as_of = "2026-12-16"
+conflicts_of_interest = "None"
+bio_safety_screen = "non-pathogen-non-clinical-anonymized-omics"
 
-[budget]
-agent_timeout_seconds = 1800
-verifier_timeout_seconds = 300
-cpu = 2
-memory_mb = 4096
-storage_mb = 10240
-max_output_tokens = 1200
+[metadata.budget]
+step_limit = 3000
+token_limit = 200000000
+wall_clock_sec = 1800
+concurrency = 1
 
-[network_policy]
+[metadata.dependencies]
+base_image = "python:3.11-slim@sha256:61e01f72680f86a5279ad510818ab7b2ee9f049822589d4e34e33e044360356c"
+packages = []
+mcp_servers = []
+external_services = []
+
+[agent]
+timeout_sec = 1800
 allow_internet = false
-mode = "offline"
-reason = "All task inputs and verifier dependencies are packaged locally."
+network_mode = "no-network"
 
-[oracle]
-type = "script"
-path = "tests/test.sh"
-notes = "solution/oracle_notes.md"
-output_path = "/workspace/output/answer.json"
+[verifier]
+timeout_sec = 300
+environment_mode = "separate"
+
+[verifier.environment]
+cpus = 2
+memory_mb = 2048
+storage_mb = 4096
+network_mode = "no-network"
+
+[environment]
+build_timeout_sec = 300
+os = "linux"
+workdir = "/workspace"
+cpus = 2
+memory_mb = 2048
+storage_mb = 4096
+gpus = 0
+network_mode = "no-network"

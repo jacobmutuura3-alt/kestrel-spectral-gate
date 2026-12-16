@@ -1,0 +1,5 @@
+{
+  "species": "Arabidopsis thaliana",
+  "evidence": "The five Sample_003 replicates were averaged and compared with the three blank replicates. The shared blank contribution was normalized and subtracted. A cubic polynomial was fitted to the remaining smooth baseline drift before reference matching. The corrected profile supports Arabidopsis thaliana, including characteristic bands near 535 nm and 675 nm; the decoy is excluded because its apparent match is produced by unit blank subtraction.",
+  "blank_normalization_ratio": 0.9
+}

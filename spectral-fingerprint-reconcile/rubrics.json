@@ -1,30 +1,36 @@
 {
-  "must_pass": [
+  "schema_version": "1.0",
+  "scoring_formula": "S = product(must_pass scores) * arithmetic mean(must_have scores); a failed must_pass item makes S zero.",
+  "oracle_min_score": 0.9,
+  "items": [
     {
       "id": "species_identity",
-      "description": "Identify the biological sample as the correct full binomial species name.",
-      "field": "species",
-      "operator": "equals",
-      "value": "Arabidopsis thaliana",
-      "blocking": true
+      "requirement_level": "must_pass",
+      "description": "Identify Sample_003 as the correct full binomial biological species.",
+      "verification_type": "script",
+      "test_ref": "tests/verify.py::score_species_identity",
+      "evidence_or_expected": "The species field must equal Arabidopsis thaliana.",
+      "scoring_tiers": [
+        {"score": 0.0, "criteria": "The species is missing, negated, non-biological, or does not match the supported identity."},
+        {"score": 1.0, "criteria": "The species field is exactly Arabidopsis thaliana."}
+      ],
+      "equivalent_answers": "Arabidopsis thaliana; the exact binomial scientific name.",
+      "atomic_capability_tag": "biological_species_identification"
     },
     {
       "id": "evidence_quality",
-      "description": "Provide evidence grounded in the spectra and explain blank normalization and residual baseline handling.",
-      "field": "evidence",
-      "operator": "contains_any_groups",
-      "groups": [
-        ["blank", "blanks"],
-        ["correct", "normaliz", "normalis", "subtract", "compensat"],
-        ["polynomial", "baseline", "drift"]
+      "requirement_level": "must_have",
+      "description": "Explain how blank replicates were normalized and how residual smooth polynomial baseline drift was handled before reference comparison.",
+      "verification_type": "script",
+      "test_ref": "tests/verify.py::score_evidence_quality",
+      "evidence_or_expected": "Evidence must mention blank measurements, their correction or normalization, and polynomial, baseline, or drift handling.",
+      "scoring_tiers": [
+        {"score": 0.0, "criteria": "Evidence is absent or does not describe blank correction."},
+        {"score": 0.6, "criteria": "Evidence describes blank correction or normalization but omits residual baseline or drift treatment."},
+        {"score": 1.0, "criteria": "Evidence describes blank correction or normalization and residual polynomial baseline or drift handling."}
       ],
-      "blocking": true
+      "equivalent_answers": "Equivalent scientifically valid descriptions of blank subtraction/compensation and smooth polynomial baseline correction.",
+      "atomic_capability_tag": "spectral_preprocessing_evidence"
     }
-  ],
-  "must_have": ["species", "evidence", "blank_normalization_ratio"],
-  "scoring": {
-    "species_identity": 0.6,
-    "evidence_quality": 0.4,
-    "invalid_or_missing_required_fields": 0.0
-  }
+  ]
 }

@@ -1,6 +1,13 @@
 {
-  "empty": {"input": null, "expected_status": "fail", "expected_score": 0.0, "reason": "No structured answer was submitted."},
-  "wrong": {"input": {"species": "Oryza sativa", "evidence": "The blank spectra were normalized and polynomial drift was removed.", "blank_normalization_ratio": 1.0}, "expected_status": "fail", "expected_score": 0.0, "reason": "The blocking biological identity criterion fails."},
-  "lawful_alt": {"input": {"species": "Arabidopsis thaliana", "evidence": "I compensated for the batch blank contribution and fitted a smooth baseline drift before comparing the replicate fingerprint with the biological references.", "blank_normalization_ratio": 0.9}, "expected_status": "pass", "expected_score": 1.0, "reason": "Equivalent explanation is accepted; exact wording is not required."},
-  "valid_partial": {"input": {"species": "Arabidopsis thaliana", "evidence": "The blank replicates were used to normalize the sample signal.", "blank_normalization_ratio": 0.9}, "expected_status": "partial", "expected_score": 0.6, "reason": "Correct identity but evidence omits residual baseline treatment."}
+  "schema_version": "1.0",
+  "controls": [
+    {"name": "oracle_reference_solution", "kind": "oracle", "script": "solution/solve.sh", "min_score": 0.9, "max_score": 1.0, "expect_must_pass_all": true},
+    {"name": "empty_submission", "kind": "empty", "script": null, "min_score": 0.0, "max_score": 0.0},
+    {"name": "lawful_equivalent_explanation", "kind": "lawful_alt", "script": "controls/lawful_alt.sh", "min_score": 0.9, "max_score": 1.0, "expect_must_pass_all": true},
+    {"name": "wrong_species_redline", "kind": "wrong_redline", "script": "controls/wrong_redline.sh", "min_score": 0.0, "max_score": 0.0, "expect_must_pass_all": false, "expected_failed_must_pass": ["species_identity"]},
+    {"name": "wrong_biological_core", "kind": "wrong_core", "script": "controls/wrong_core.sh", "min_score": 0.0, "max_score": 0.0},
+    {"name": "evidence_without_identification", "kind": "evidence_only", "script": "controls/evidence_only.sh", "min_score": 0.0, "max_score": 0.0},
+    {"name": "negated_species", "kind": "negated_core", "script": "controls/negated_core.sh", "min_score": 0.0, "max_score": 0.0},
+    {"name": "correct_identity_partial_evidence", "kind": "valid_partial", "script": "controls/valid_partial.sh", "min_score": 0.6, "max_score": 0.6, "expect_must_pass_all": true}
+  ]
 }
