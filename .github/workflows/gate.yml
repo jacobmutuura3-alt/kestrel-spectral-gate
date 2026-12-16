@@ -61,7 +61,7 @@ jobs:
           fi
           test -f "$task/instruction.md"
           test -d "$task/data"
-          python3 selfcheck.py "$task" --sync-query --sync-rubrics --g1-only
+          python3 selfcheck.py "$task" --sync-query --sync-rubrics --g1-only --json g1_verdict.json || { cat g1_verdict.json; exit 1; }
 
       - name: Validate Python syntax
         run: python -m compileall -q auto_gate.py round_runner.py solver_agent.py data_generator.py verifier.py
@@ -89,6 +89,7 @@ jobs:
             score_detail.json
             logs/verifier/reward.txt
             auto_tuning_report.md
+            g1_verdict.json
           if-no-files-found: ignore
           retention-days: 30
 
