@@ -5,7 +5,9 @@ ENV LANG=C.UTF-8 \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
-COPY . /tests/
+# Build context is tests/; copy only verifier-owned resources. No data/ or
+# solution/ files are present in the isolated verifier image by design.
+COPY verify.py helpers.py test.sh expected.json rubrics.json /tests/
 
 RUN chmod +x /tests/test.sh \
     && mkdir -p /workspace/output /logs/verifier
