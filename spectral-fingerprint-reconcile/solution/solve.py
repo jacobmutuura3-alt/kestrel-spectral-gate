@@ -39,7 +39,7 @@ def solve_linear(matrix, vector):
 
 
 def polynomial_residual_sse(x_values, residual, degree=3):
-    powers = [sum(x ** (i + j) for x in x_values) for i in range(2 * degree + 1)]
+    powers = [sum(x ** i for x in x_values) for i in range(2 * degree + 1)]
     rhs = [sum((x ** i) * y for x, y in zip(x_values, residual)) for i in range(degree + 1)]
     matrix = [[powers[i + j] for j in range(degree + 1)] for i in range(degree + 1)]
     coeffs = solve_linear(matrix, rhs)
